@@ -1,0 +1,471 @@
+/* 1. GENERAL SETTINGS */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5f7fc;
+    color: #172b46;
+}
+
+/* 2. MAIN PAGE */
+.login-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 25px 20px 18px;
+    box-sizing: border-box;
+}
+
+/* 3. PAGE HEADER */
+.page-header {
+    text-align: center;
+    margin-bottom: 35px;
+}
+
+.page-header h1 {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+}
+
+.workstation-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 13px;
+    background-color: #e7efff;
+    border-radius: 20px;
+    font-size: 11px;
+    color: #334d73;
+}
+
+.status-dot {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+    background-color: #34d399;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* 4. LOGIN CARD */
+.login-card {
+    width: 100%;
+    max-width: 462px;
+    background-color: white;
+    border-radius: 14px;
+    padding: 35px 33px 30px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(30, 50, 80, 0.10);
+}
+
+.card-top-border {
+    height: 5px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(
+        to right,
+        #0755ee,
+        #2789ee,
+        #35d9a9
+    );
+}
+
+/* 5. TERMINAL INFORMATION */
+.terminal-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.terminal-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background-color: #eaf0ff;
+    border-radius: 20px;
+    font-size: 11px;
+    color: #334d73;
+}
+
+.encrypted-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #334d73;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.encrypted-status svg {
+    color: #10c995;
+}
+
+/* 6. LOGIN HEADING */
+.login-heading {
+    margin-bottom: 25px;
+}
+
+.login-heading h2 {
+    font-size: 25px;
+    color: #14243b;
+    margin-bottom: 8px;
+}
+
+.login-heading p {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #64748b;
+}
+
+/* 7. RFID SECTION */
+.rfid-section {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px;
+    background-color: #edf2ff;
+    border-radius: 9px;
+    margin-bottom: 18px;
+}
+
+.rfid-icon {
+    width: 39px;
+    height: 39px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: white;
+    border-radius: 9px;
+    color: #0755ee;
+    flex-shrink: 0;
+}
+
+.rfid-text {
+    flex: 1;
+}
+
+.rfid-text h3 {
+    font-size: 13px;
+    margin-bottom: 3px;
+}
+
+.rfid-text p {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.keyboard-key {
+    background-color: #dce7ff;
+    color: #345b99;
+    padding: 5px 9px;
+    border-radius: 5px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+/* 8. FORM DIVIDER */
+.form-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+    color: #64748b;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.form-divider span {
+    flex: 1;
+    height: 1px;
+    background-color: #e2e8f0;
+}
+
+/* 9. FORM GROUPS */
+.form-group {
+    margin-bottom: 17px;
+}
+
+.label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 9px;
+}
+
+.label-row label {
+    font-size: 13px;
+    color: #243b5a;
+}
+
+.label-row > span {
+    font-size: 11px;
+    color: #64748b;
+}
+
+.forgot-link {
+    color: #0755ee !important;
+    cursor: pointer;
+}
+
+/* 10. INPUT FIELDS */
+.input-wrapper {
+    display: flex;
+    align-items: center;
+    height: 46px;
+    border: 1px solid #d3dce9;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: white;
+    transition: border-color 0.2s;
+}
+
+.input-wrapper:focus-within {
+    border-color: #0755ee;
+}
+
+.input-icon {
+    width: 40px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #94a3b8;
+    border-right: 1px solid #e2e8f0;
+    flex-shrink: 0;
+}
+
+.input-wrapper input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0 12px;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: #172b46;
+}
+
+.input-wrapper input::placeholder {
+    color: #a0aec0;
+}
+
+/* Password Button */
+.password-toggle {
+    width: 45px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-left: 1px solid #e2e8f0;
+    background-color: white;
+    color: #94a3b8;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.password-toggle:hover {
+    color: #0755ee;
+}
+
+/* 11. REMEMBER SESSION */
+.remember-session {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin: 18px 0 21px;
+}
+
+.remember-session input {
+    width: 15px;
+    height: 15px;
+    accent-color: #0755ee;
+    cursor: pointer;
+}
+
+.remember-session label {
+    color: #475569;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+/* 12. LOGIN BUTTON */
+.login-button {
+    width: 100%;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    background-color: #0755e8;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.login-button:hover {
+    background-color: #0646c5;
+}
+
+/* 13. CARD FOOTER */
+.card-footer {
+    border-top: 1px solid #e2e8f0;
+    margin-top: 24px;
+    padding-top: 18px;
+}
+
+.register-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #0755ee;
+    font-size: 11px;
+    margin-bottom: 18px;
+    cursor: pointer;
+}
+
+.system-information {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    color: #475569;
+    font-size: 10px;
+}
+
+.system-information span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.system-information svg {
+    color: #64748b;
+    flex-shrink: 0;
+}
+
+.system-information .status-dot {
+    width: 6px;
+    height: 6px;
+}
+
+/* PAGE FOOTER */
+.page-footer {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding: 15px 3% 0;
+    color: #475569;
+    font-size: 11px;
+}
+
+.security-footer {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.security-footer svg {
+    color: #10c995;
+    flex-shrink: 0;
+}
+
+.version-footer {
+    text-align: right;
+}
+
+/* KEYBOARD SHORTCUTS */
+.keyboard-shortcuts {
+    position: static;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-top: 15px;
+    margin-bottom: 10px;
+    color: #475569;
+    font-size: 11px;
+}
+
+.keyboard-shortcuts span {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.keyboard-shortcuts kbd {
+    padding: 3px 8px;
+    background-color: white;
+    border: 1px solid #dbe2ed;
+    border-radius: 4px;
+    font-family: Arial, sans-serif;
+}
+
+/* RESPONSIVE DESIGN */
+@media (max-width: 600px) {
+
+    .page-footer {
+        flex-direction: column;
+        justify-content: center;
+        gap: 12px;
+        padding: 0;
+        margin-top: 25px;
+        text-align: center;
+    }
+
+    .version-footer {
+        text-align: center;
+    }
+
+    .keyboard-shortcuts {
+        gap: 10px;
+        margin-top: 20px;
+    }
+}
+
+
+/* ERROR MESSAGE */
+.error-message {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    padding: 11px 12px;
+    margin-top: 5px;
+    margin-bottom: 15px;
+
+    background-color: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 7px;
+
+    color: #dc2626;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.error-message svg {
+    flex-shrink: 0;
+    color: #dc2626;
+}
