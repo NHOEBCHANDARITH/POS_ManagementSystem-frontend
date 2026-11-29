@@ -55,19 +55,6 @@ function LoginPage() {
 
             <main className="login-card">
                 <div className="card-top-border"></div>
-
-                <div className="terminal-info">
-                    <span className="terminal-badge">
-                        <span className="status-dot"></span>
-                        Terminal #04 • Downtown Store
-                    </span>
-
-                    <span className="encrypted-status">
-                        <ShieldCheck size={15} />
-                        Encrypted Line
-                    </span>
-                </div>
-
                 <div className="login-heading">
                     <h2>Staff Sign In</h2>
                     <p>
@@ -165,7 +152,7 @@ function LoginPage() {
 
                     <button type="submit" className="login-button">
                         <LogIn size={17} />
-                        <span>Sign In to Terminal</span>
+                        <span>Sign In</span>
                     </button>
                 </form>
 
@@ -190,12 +177,6 @@ function LoginPage() {
                     </div>
                 </div>
             </main>
-
-            <div className="keyboard-shortcuts">
-                <span><kbd>ESC</kbd> Cancel</span>
-                <span><kbd>F2</kbd> Quick Diagnostic</span>
-                <span><kbd>F10</kbd> Switch POS Store</span>
-            </div>
 
             <footer className="page-footer">
                 <div className="security-footer">
