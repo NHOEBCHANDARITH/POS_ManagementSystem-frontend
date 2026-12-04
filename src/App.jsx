@@ -1,8 +1,9 @@
-import Register from "./pages/Auth/Register";
-function App(){
-  return(
+import "./App.css";
+import AppRoutes from "./routes/AppRoutes";
+function App() {
+  return (
     <>
-    <Register/> 
+      <AppRoutes />
     </>
   );
 }
