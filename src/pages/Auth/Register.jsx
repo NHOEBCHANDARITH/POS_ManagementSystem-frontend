@@ -197,11 +197,11 @@ ster & Cas                                    Regih Handling
                         </div>
                          <div className="w-full flex mt-7 relative xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
                                 <div className="w-3/4">
-                                    <label htmlFor="">Supervisor Authorization Key ({Time > 0 ? `${Time}s` : "Expired"})</label>
+                                    <label htmlFor="">Authorization Key ({Time > 0 ? `${Time}s` : "Expired"})</label>
                                 <input value={Authkey} onChange={(e)=>Setauthkey(e.target.value)} className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="password" placeholder="Enter 6 Digit" />
                                 <FontAwesomeIcon icon={faKey} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
                                 </div>
-                                <div className="w-3/12 mt-7 ml-2">
+                                <div className="w-3/12 xl:mt-7 lg:mt-7 sm:mt-7 md:mt-7 mt-5 ml-2">
                                 <button type="button" onClick={handlereset} className="w-full py-3 bg-blue-600 text-white border rounded-2xl border-blue-600 hover:bg-blue-100 transition hover:text-black">
                                     Resend
                                 </button>
