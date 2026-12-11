@@ -1,238 +1,233 @@
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faIdCardClip } from "@fortawesome/free-solid-svg-icons/faIdCardClip";
-import { faUser , faIdCard , faEnvelope ,  } from "@fortawesome/free-regular-svg-icons";
-import { faLock  , faEye , faEyeSlash  , faKeyboard , faUserCheck , faKey , faArrowLeft , faShieldHalved} from "@fortawesome/free-solid-svg-icons";
-import { useState } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
+import api from "../../services/api";
+
+const emptyForm = {
+  full_name: "",
+  staff_id: "",
+  username: "",
+  email: "",
+  phone: "",
+  role_id: "",
+  password: "",
+  password_confirmation: "",
+  status: "1",
+};
+
 function Register() {
-    const [Time , Settime] = useState(60) ;
-    const [showPassword , SetshowPasswrod] = useState(false);
-    const [Name , Setname] = useState("");
-    const [Id , Setid] = useState("");
-    const [Email , Setemail] = useState("");
-    const [Role , Setrole] = useState("");
-    const [Pin , Setpin] = useState("");
-    const [Password , Setpassword] = useState("");
-    const [Confirmpassword , Setconfirmpassword] = useState("");
-    const [Authkey , Setauthkey] = useState(""); 
-    useEffect(()=>{
-        if (Time <= 0) return;
-        const Timer = setInterval(() => {
-           Settime((prev) => prev - 1);
-        }, 1000);
-        return () => clearInterval(Timer); 
-    } , [Time]);
-    const handlereset = () =>{
-        Settime(60);
-        Setauthkey("");
-    }
-    const handlingsubmit = (e) =>{
-        e.preventDefault();
-        if(Name!=="" && Id!=="" && Email!=="" && Role!=="" && Pin!=="" && Password !=="" && Confirmpassword!==""){
-            if(Password == Confirmpassword){
-        console.log(Name);
-        console.log(Id);
-        console.log(Email)
-        console.log(Role);
-        console.log(Pin);
-        console.log(Password);
-        console.log(Confirmpassword);
-        console.log(Authkey);
-        
-        Setname("") ;
-        Setid("");
-        Setemail("");
-        Setrole("");
-        Setpin("");
-        Setpassword("");
-        Setconfirmpassword("");
-        Setauthkey("");
-        }else{
-            Swal.fire({
-  icon: "error",
-  title: "Password and Confirmpassword Has Something Wrong",
-  text: "Something went wrong!",
-});
-        }
-        }else{
-            Swal.fire({
-  icon: "error",
-  title: "Sorry you forget To input Something",
-  text: "Something went wrong!",
-});
-        }
-    }
-        return (
-        <div className="w-full h-full py-20 bg-blue-50" >
-            <div className="w-11/12 max-w-150 bg-white m-auto rounded-2xl p-7">
-                <div className="flex justify-between gap-2">
-                    <div className="gap-2  xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                        <FontAwesomeIcon className="mr-1 text-gray-700" icon={faIdCardClip} />
-                        <span className="text-gray-500 ">
-                            STATION SECURITY POLICY V4.8
-                        </span>
-                    </div>
-                    <div className="gap-2 px-3  bg-blue-50 rounded-2xl flex xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                        <div className="w-3 h-3 xl:mt-1.5 md:mt-1.5 lg:mt-1.5 sm:mt-1.5 mt-1 rounded-full bg-green-400">
+  const [form, setForm] = useState(emptyForm);
+  const [roles, setRoles] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [loadingRoles, setLoadingRoles] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-                        </div>
-                        <span className="text-gray-500 ">
-                            Auth Gate Active
-                        </span>
-                    </div>
-                </div>
-                <div className=" font-bold mt-4 xl:text-[22px] lg:text-[22px] md:text-[22px] sm:text-[22px] text-[20px]">
-                    Register New Staff
-                </div>
-                <div className="text-gray-500 xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                    Provision new POS operator or manager access for APEX GEAR Store #04.
-                </div>
-                <div className="mt-7">
-                    <form action="" onSubmit={handlingsubmit}>
-                        <div className="flex xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                            <div className="w-1/2 pr-4 relative ">
-                                <label className="">Full Name</label>
-                                <input value={Name} onChange={(e)=>Setname(e.target.value)} className= " pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="text" placeholder="  Enter Name" />  
-                                <FontAwesomeIcon icon={faUser} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                                </div>
-                            <div className="w-1/2  relative">
-                                <label htmlFor="">
-                                    Employee ID
-                                </label>
-                                <input value={Id} onChange={(e)=>Setid(e.target.value)} className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="text" placeholder="  Enter ID" />
-                                <FontAwesomeIcon icon={faIdCard} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                            </div>
-                        </div>
-                        <div className="w-full mt-7 relative xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                            <label htmlFor="">Store Email Address</label>
-                            <input value={Email} onChange={(e)=>Setemail(e.target.value)} type="email" className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" placeholder="Enter Email" />
-                            <FontAwesomeIcon icon={faEnvelope} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                        </div>
-                        <div className="mt-7 xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                            <label htmlFor="">Assigned</label>
-                            <div className="w-full bg-blue-100 rounded-2xl p-2 flex my-2">
-                                <div className="w-1/12 flex justify-center">
-                                    <input type="radio" name="role" checked={Role==="Cashier"} value="Cashier" onChange={(e)=>Setrole(e.target.value)} />
-                                </div>
-                                <div className="w-11/12 flex-col">
-                                <div className="flex justify-between w-full">
-                                    <div className="font-bold">
-                                        Cashier
-                                    </div>
-                                    <div>
-                                        <span className="bg-gray-100 px-1 text-[12px]">
-                                            Register level
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-gray-500"> 
-ster & Cas                                    Regih Handling
-                                </div>
-                                </div>
-                            </div>
-                            <div className="w-full bg-blue-100 rounded-2xl p-2 flex my-2">
-                                <div className="w-1/12 flex justify-center">
-                                    <input type="radio" name="role" checked={Role==="Manager"} value="Manager" onChange={(e)=>Setrole(e.target.value)} />
-                                </div>
-                                <div className="w-11/12 flex-col">
-                                <div className="flex justify-between w-full">
-                                    <div className="font-bold">
-                                        Manager
-                                    </div>
-                                    <div>
-                                        <span className="bg-gray-100 px-1 text-[12px]">
-                                            Supervisor
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-gray-500"> 
-                                    Overrides & Reports
-                                </div>
-                                </div>
-                            </div>
-                            <div className="w-full bg-blue-100 rounded-2xl p-2 flex my-2">
-                                <div className="w-1/12 flex justify-center">
-                                    <input type="radio" name="role" checked={Role==="Administractor"}  value="Administractor" onChange={(e)=>Setrole(e.target.value)}/>
-                                </div>
-                                <div className="w-11/12 flex-col">
-                                <div className="flex justify-between w-full">
-                                    <div className="font-bold">
-                                        Adminstractor
-                                    </div>
-                                    <div>
-                                        <span className="bg-blue-400 text-white px-1 text-[12px]">
-                                            Full Root
-                                        </span>
-                                    </div>
-                                </div>
-                                <div className="text-gray-500"> 
-                                    Full System & Vault Access
-                                </div>
-                                </div>
-                                
-                            </div>
-                            <div className="w-full mt-7 relative">
-                                    <label htmlFor="">Default 4-Digit Quick PIN</label>
-                                    <input value={Pin} onChange={(e)=>Setpin(e.target.value)} className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type={showPassword ? 'text' : 'password'} name="" id="" placeholder="Enter PIN" />
-                                    <FontAwesomeIcon icon={faKeyboard} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                                    {
-                                        showPassword ? <FontAwesomeIcon onClick={() => SetshowPasswrod(!showPassword)} icon={faEyeSlash} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 right-4"/> : <FontAwesomeIcon onClick={() => SetshowPasswrod(!showPassword)} icon={faEye} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 right-4"/>
-                                    }
-                                </div>
-                        </div>
-                        <div className="flex pt-7 xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                            <div className="w-1/2 pr-4 relative">
-                                <label className="">Master Password</label>
-                                <input value={Password} onChange={(e)=>Setpassword(e.target.value)} className= " pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="password" placeholder="  Enter Password" />  
-                                <FontAwesomeIcon icon={faLock} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                                </div>
-                            <div className="w-1/2  relative">
-                                <label htmlFor="">
-                                    Confirm Password
-                                </label>
-                                <input value={Confirmpassword} onChange={(e)=>Setconfirmpassword(e.target.value)} className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="password" placeholder="  Enter Confirm Password" />
-                                <FontAwesomeIcon icon={faUserCheck} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                            </div>
-                        </div>
-                         <div className="w-full flex mt-7 relative xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                                <div className="w-3/4">
-                                    <label htmlFor="">Authorization Key ({Time > 0 ? `${Time}s` : "Expired"})</label>
-                                <input value={Authkey} onChange={(e)=>Setauthkey(e.target.value)} className="pl-10 w-full mt-1 bg-blue-100 py-3 px-2 rounded-2xl" type="password" placeholder="Enter 6 Digit" />
-                                <FontAwesomeIcon icon={faKey} className="absolute xl:top-11 lg:top-11 md:top-11 sm:top-11 top-9 left-4"/>
-                                </div>
-                                <div className="w-3/12 xl:mt-7 lg:mt-7 sm:mt-7 md:mt-7 mt-5 ml-2">
-                                <button type="button" onClick={handlereset} className="w-full py-3 bg-blue-600 text-white border rounded-2xl border-blue-600 hover:bg-blue-100 transition hover:text-black">
-                                    Resend
-                                </button>
-                                </div>
-                            </div>
-                                <button type="submit" className="w-full border-2 border-blue-600 text-center mt-7 bg-blue-700 text-white rounded-2xl hover:text-blue-700 hover:bg-blue-100 transition py-3">
-                                    Create Staff Account
-                                </button>
-                                <button className="w-full mt-2 py-3 rounded-2xl bg-blue-100">
-                                <FontAwesomeIcon icon={faArrowLeft} />Back to Staff Login
-                                </button> 
-                            <div className="w-full flex bg-blue-100 mt-7 rounded-2xl py-2 xl:text-[16px] lg:text-[16px] md:text-[16px] sm:text-[16px] text-[12px]">
-                                <div className="w-1/12 text-center">
-                                     <FontAwesomeIcon icon={faShieldHalved} />
-                                </div>
-                                <div className="w-11/12">
-                                    <div className="font-bold">
-                                        STATION CRYTIOGRAPHIC PROTOCOL
-                                    </div>
-                                    <div>
-                                        All acounts are bound to terminal hardware hash #WS04. PINs and tokens are stored in the station's secure enclave pursuant to PCI-DSS level 1 terminal standards. Unsynchronized credential tampering triggers workstation lock.
-                                    </div>
-                                </div>
-                            </div>
-                    </form>
-                </div>
-            </div>
+  useEffect(() => {
+    let active = true;
+
+    api
+      .get("/users/roles")
+      .then(({ data }) => {
+        if (active) setRoles(data.data ?? []);
+      })
+      .catch((error) => {
+        if (!active) return;
+        const message =
+          error.response?.data?.message ||
+          "Unable to load staff roles. Sign in with an Admin account and try again.";
+        Swal.fire({ icon: "error", title: "Could not load roles", text: message });
+      })
+      .finally(() => {
+        if (active) setLoadingRoles(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const updateField = (event) => {
+    const { name, value } = event.target;
+    setForm((current) => ({ ...current, [name]: value }));
+    setFieldErrors((current) => ({ ...current, [name]: undefined }));
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+
+    const errors = {};
+    for (const field of [
+      "full_name",
+      "staff_id",
+      "username",
+      "email",
+      "role_id",
+      "password",
+      "password_confirmation",
+    ]) {
+      if (!String(form[field]).trim()) errors[field] = "This field is required.";
+    }
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+      errors.email = "Enter a valid email address.";
+    }
+    if (form.password && form.password.length < 8) {
+      errors.password = "Password must be at least 8 characters.";
+    }
+    if (
+      form.password &&
+      form.password_confirmation &&
+      form.password !== form.password_confirmation
+    ) {
+      errors.password_confirmation = "Passwords do not match.";
+    }
+    if (Object.keys(errors).length) {
+      setFieldErrors(errors);
+      await Swal.fire({
+        icon: "error",
+        title: "Check the form",
+        text: "Complete the required fields and correct the highlighted values.",
+      });
+      return;
+    }
+
+    setSubmitting(true);
+    setFieldErrors({});
+    try {
+      await api.post("/users", {
+        ...form,
+        role_id: Number(form.role_id),
+        status: form.status === "1",
+      });
+      setForm(emptyForm);
+      await Swal.fire({
+        icon: "success",
+        title: "Staff account created",
+        text: "The new staff account is ready.",
+      });
+    } catch (error) {
+      const responseErrors = error.response?.data?.errors;
+      if (responseErrors) {
+        const mappedErrors = Object.fromEntries(
+          Object.entries(responseErrors).map(([field, messages]) => [
+            field,
+            Array.isArray(messages) ? messages[0] : messages,
+          ]),
+        );
+        setFieldErrors(mappedErrors);
+        await Swal.fire({
+          icon: "error",
+          title: "Please correct the form",
+          text: Object.values(mappedErrors).join(" "),
+        });
+      } else {
+        await Swal.fire({
+          icon: "error",
+          title: "Staff account was not created",
+          text:
+            error.response?.data?.message ||
+            "The request failed. Check your Admin session and try again.",
+        });
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputClass =
+    "w-full rounded-2xl bg-blue-100 px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500";
+
+  const renderFieldError = (field) =>
+    fieldErrors[field] ? (
+      <p className="mt-1 text-sm text-red-600" role="alert">
+        {fieldErrors[field]}
+      </p>
+    ) : null;
+
+  return (
+    <main className="min-h-screen bg-blue-50 py-10 sm:py-16">
+      <section className="mx-auto w-11/12 max-w-3xl rounded-2xl bg-white p-5 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-gray-500 sm:text-sm">
+          <span>STATION SECURITY POLICY V4.8</span>
+          <span className="rounded-full bg-blue-50 px-3 py-1">Admin staff setup</span>
         </div>
-    );
-}
-<style>
 
-</style>
-export default Register
+        <h1 className="mt-5 text-2xl font-bold">Register New Staff</h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Create a POS operator or manager account.
+        </p>
+
+        <form className="mt-7 space-y-5" onSubmit={handleSubmit} noValidate>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="full_name">Full Name</label>
+              <input className={inputClass} id="full_name" name="full_name" value={form.full_name} onChange={updateField} autoComplete="name" required />
+              {renderFieldError("full_name")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="staff_id">Staff ID</label>
+              <input className={inputClass} id="staff_id" name="staff_id" value={form.staff_id} onChange={updateField} required maxLength={30} />
+              {renderFieldError("staff_id")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="username">Username</label>
+              <input className={inputClass} id="username" name="username" value={form.username} onChange={updateField} autoComplete="username" required maxLength={100} />
+              {renderFieldError("username")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="email">Email</label>
+              <input className={inputClass} id="email" name="email" type="email" value={form.email} onChange={updateField} autoComplete="email" required maxLength={150} />
+              {renderFieldError("email")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="phone">Phone <span className="text-gray-500">(optional)</span></label>
+              <input className={inputClass} id="phone" name="phone" type="tel" value={form.phone} onChange={updateField} autoComplete="tel" maxLength={30} />
+              {renderFieldError("phone")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="role_id">Role</label>
+              <select className={inputClass} id="role_id" name="role_id" value={form.role_id} onChange={updateField} required disabled={loadingRoles || roles.length === 0}>
+                <option value="">{loadingRoles ? "Loading roles…" : "Select a role"}</option>
+                {roles.map((role) => (
+                  <option key={role.id} value={role.id}>{role.name}</option>
+                ))}
+              </select>
+              {renderFieldError("role_id")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="status">Account Status</label>
+              <select className={inputClass} id="status" name="status" value={form.status} onChange={updateField}>
+                <option value="1">Active</option>
+                <option value="0">Inactive</option>
+              </select>
+              {renderFieldError("status")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="password">Password</label>
+              <input className={inputClass} id="password" name="password" type="password" value={form.password} onChange={updateField} autoComplete="new-password" required minLength={8} />
+              {renderFieldError("password")}
+            </div>
+            <div>
+              <label className="mb-1 block font-medium" htmlFor="password_confirmation">Confirm Password</label>
+              <input className={inputClass} id="password_confirmation" name="password_confirmation" type="password" value={form.password_confirmation} onChange={updateField} autoComplete="new-password" required />
+              {renderFieldError("password_confirmation")}
+            </div>
+          </div>
+
+          <button
+            className="w-full rounded-2xl bg-blue-700 py-3 font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+            type="submit"
+            disabled={submitting || loadingRoles || roles.length === 0}
+          >
+            {submitting ? "Creating account…" : "Create Staff Account"}
+          </button>
+          <Link className="block rounded-2xl bg-blue-50 py-3 text-center" to="/login">
+            Back to Staff Login
+          </Link>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+export default Register;
