@@ -1,5 +1,3 @@
-import React from "react";
-
 function InsertNewPasswordStep({
   password,
   onPasswordChange,
@@ -9,10 +7,6 @@ function InsertNewPasswordStep({
   onToggleShowPassword,
   showConfirm,
   onToggleShowConfirm,
-  hasMinLength,
-  hasNumber,
-  hasMatch,
-  isValid,
   onSubmit,
   onChangeGmailstep,
 }) {

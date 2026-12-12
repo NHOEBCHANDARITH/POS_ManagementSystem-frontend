@@ -1,5 +1,3 @@
-import React from "react";
-
 function InsertGmailStep({ email, onEmailChange, onSubmit }) {
   return (
     <>
