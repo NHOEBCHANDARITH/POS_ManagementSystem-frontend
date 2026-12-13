@@ -19,8 +19,8 @@ function AppRoutes() {
         <Route path="/logs" element={<ActivityLogs />} />
         <Route path="/settings" element={<Settings />} />
       </Route> */}
-      <Route path="/"  element={<POSLayout/>}>
-           <Route path="/dashboard" element={<h1>Dashboard</h1>} />
+      <Route path="/" element={<POSLayout />}>
+        <Route path="/dashboard" element={<h1>Dashboard</h1>} />
         <Route path="/products" element={<h1>Products</h1>} />
         <Route path="/categories" element={<h1>Categories</h1>} />
         <Route path="/inventory" element={<h1>Inventory</h1>} />

@@ -1,6 +1,5 @@
-
-import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "../Layout/sidebar";
 import Header from "../Layout/Header";
@@ -19,33 +18,135 @@ const pageTitles = {
   "/settings": "Settings",
 };
 
-export default function POSLayout() {
+const roleNames = {
+  admin: "Administrator",
+  manager: "Manager",
+  cashier: "Cashier",
+};
+
+function getInitialTheme() {
+  try {
+    return localStorage.getItem("pos-theme") === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
+export default function POSLayout({
+  user,
+  onLogout,
+  onProfile,
+  onNotifications,
+}) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [theme, setTheme] = useState(getInitialTheme);
 
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const displayName = user?.full_name || "Admin User";
+  const roleLabel = user
+    ? roleNames[user.role] || user.role_record?.name || "Staff"
+    : "Administrator";
+
+  const title =
+    pageTitles[location.pathname] ||
+    pageTitles[`/${location.pathname.split("/")[1]}`] ||
+    "Dashboard";
+
+  // Save theme preference
+  useEffect(() => {
+    const root = document.documentElement;
+
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+
+    try {
+      localStorage.setItem("pos-theme", theme);
+    } catch (error) {
+      console.error("Cannot save theme:", error);
+    }
+  }, [theme]);
+
+  // Toggle Dark / Light Mode
+  function toggleTheme() {
+    setTheme((previous) => (previous === "dark" ? "light" : "dark"));
+  }
+
+  // Close mobile sidebar with Escape key
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
+  // Search page navigation
+  function handleSearch(value) {
+    const query = value.trim().toLowerCase();
+
+    if (!query) return false;
+
+    const result = Object.entries(pageTitles).find(([, name]) =>
+      name.toLowerCase().includes(query),
+    );
+
+    if (result) {
+      navigate(result[0]);
+      return true;
+    }
+
+    return false;
+  }
 
   return (
-    <div className="min-h-screen bg-gray-100">
+    <div
+      className="
+      min-h-dvh w-full
+      bg-[#edf3fc] font-sans text-slate-900
+      transition-colors duration-300
+      dark:bg-slate-900 dark:text-slate-100
+    "
+    >
       <Sidebar
         collapsed={collapsed}
         setCollapsed={setCollapsed}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
+        displayName={displayName}
+        roleLabel={roleLabel}
+        onLogout={onLogout}
       />
 
       <div
-        className={`min-h-screen transition-all duration-300 ${
-          collapsed ? "lg:ml-20" : "lg:ml-64"
-        }`}
+        className={`
+        min-h-dvh min-w-0
+        transition-[padding] duration-300
+        ${collapsed ? "lg:pl-20" : "lg:pl-64"}
+      `}
       >
         <Header
-          title={pageTitles[location.pathname] || "Dashboard"}
+          title={title}
+          theme={theme}
+          onThemeToggle={toggleTheme}
           onMenuClick={() => setMobileOpen(true)}
+          onSearch={handleSearch}
+          displayName={displayName}
+          roleLabel={roleLabel}
+          onProfile={onProfile}
+          onNotifications={onNotifications}
         />
-        <main className="pt-20 p-4 sm:p-6">
+
+        <main className="min-w-0 p-4 sm:p-6 xl:p-8">
           <Outlet />
-          
         </main>
       </div>
     </div>
