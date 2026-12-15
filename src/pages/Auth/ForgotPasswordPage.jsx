@@ -1,7 +1,7 @@
 import { useForgotPassword } from "../../hooks/useForgotPassword";
-import InsertGmailStep from "../../components/common/Auth/InsertGmailStep";
-import InsertOtpStep from "../../components/common/Auth/InsertGmailStep";
-import InsertNewPasswordStep from "../../components/common/Auth/InsertOtpStep";
+import InsertGmailStep from "../../components/Auth/InsertGmailStep";
+import InsertOtpStep from "../../components/Auth/InsertGmailStep";
+import InsertNewPasswordStep from "../../components/Auth/InsertOtpStep";
 
 function ForgotPasswordPage() {
   const {
