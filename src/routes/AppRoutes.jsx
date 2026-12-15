@@ -3,12 +3,14 @@ import ForgotPasswordPage from "../pages/Auth/ForgotPasswordPage";
 import Register from "../pages/Auth/Register";
 import POSLayout from "../Layout/POSLayout";
 import Loginpage from "../pages/Auth/Loginpage";
+import VerifyOTP from "../pages/Auth/VerifyOTP";
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/register" element={<Register />} />
       <Route path="/login" element={<Loginpage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="verify-otp" element={<VerifyOTP />} />
       <Route path="/" element={<POSLayout />}>
         <Route path="/dashboard" element={<h1>Dashboard</h1>} />
         <Route path="/products" element={<h1>Products</h1>} />

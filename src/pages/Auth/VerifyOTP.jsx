@@ -1,203 +1,411 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import {
-    ShieldCheck,
-    Mail,
-    Clock3,
-    RefreshCw,
-    ArrowLeft,
-    ArrowRight,
-    CheckCircle2,
-    LockKeyhole
+  ShieldCheck,
+  Mail,
+  Clock3,
+  RefreshCw,
+  ArrowLeft,
+  ArrowRight,
+  AlertCircle,
+  LockKeyhole,
 } from "lucide-react";
 
-import "./VerifyOTP.css";
+const RESEND_SECONDS = 60;
 
 function VerifyOTP() {
-    const [otp, setOtp] = useState("");
-    const [timeLeft, setTimeLeft] = useState(60);
-    const [message, setMessage] = useState("");
-    const [messageType, setMessageType] = useState("");
+  const [otp, setOtp] = useState(Array(6).fill(""));
+  const inputRefs = useRef([]);
+  const [timeLeft, setTimeLeft] = useState(RESEND_SECONDS);
+  const [message, setMessage] = useState("");
+  const [messageType, setMessageType] = useState("");
 
-    useEffect(() => {
-        if (timeLeft <= 0) {
-            return;
-        }
+  // Countdown timer
+  useEffect(() => {
+    if (timeLeft <= 0) return;
 
-        const timer = setInterval(() => {
-            setTimeLeft((previousTime) => previousTime - 1);
-        }, 1000);
+    const timer = setTimeout(() => {
+      setTimeLeft((previous) => Math.max(0, previous - 1));
+    }, 1000);
 
-        return () => clearInterval(timer);
-    }, [timeLeft]);
+    return () => clearTimeout(timer);
+  }, [timeLeft]);
 
-    const handleOTPChange = (event) => {
-        const value = event.target.value
-            .replace(/\D/g, "")
-            .slice(0, 6);
+  // Verify OTP
+  const handleOTPChange = (event, index) => {
+    const value = event.target.value.replace(/\D/g, "").slice(-1);
 
-        setOtp(value);
-        setMessage("");
-    };
+    const newOtp = [...otp];
+    newOtp[index] = value;
 
-    const handleVerify = (event) => {
-        event.preventDefault();
+    setOtp(newOtp);
+    setMessage("");
+    setMessageType("");
 
-        if (otp.length !== 6) {
-            setMessage("Please enter the complete 6-digit verification code.");
-            setMessageType("error");
-            return;
-        }
+    // Auto focus next input
+    if (value && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
 
-        setMessage("Your verification code has been submitted.");
-        setMessageType("success");
-    };
+  const handleKeyDown = (event, index) => {
+    if (event.key === "Backspace" && !otp[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
 
-    const handleResend = () => {
-        setOtp("");
-        setTimeLeft(60);
-        setMessage("A new verification code has been requested.");
-        setMessageType("success");
-    };
+    if (event.key === "ArrowLeft" && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
 
-    const formatTime = (seconds) => {
-        const minutes = Math.floor(seconds / 60);
-        const remainingSeconds = seconds % 60;
+    if (event.key === "ArrowRight" && index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
 
-        return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
-    };
+  const handlePaste = (event) => {
+    event.preventDefault();
 
-    return (
-        <div className="otp-page">
+    const pastedData = event.clipboardData
+      .getData("text")
+      .replace(/\D/g, "")
+      .slice(0, 6);
 
-            <header className="otp-header">
-                <h1 className="otp-brand">APEX GEAR</h1>
+    if (!pastedData) return;
 
-                <div className="otp-terminal-status">
-                    <span className="otp-status-dot"></span>
-                    Internal Terminal Access • Workstation #04
-                </div>
-            </header>
+    const newOtp = Array(6).fill("");
 
-            <main className="otp-card">
+    pastedData.split("").forEach((digit, index) => {
+      newOtp[index] = digit;
+    });
 
-                <div className="otp-card-border"></div>
+    setOtp(newOtp);
+    setMessage("");
+    setMessageType("");
 
-                <div className="otp-icon">
-                    <LockKeyhole size={28} />
-                </div>
+    inputRefs.current[Math.min(pastedData.length, 5)]?.focus();
+  };
+  const handleVerify = (event) => {
+    event.preventDefault();
 
-                <h2>Verify Your Identity</h2>
+    const otpCode = otp.join("");
 
-                <p className="otp-description">
-                    We have sent a 6-digit verification code to your
-                    registered email address. Please enter the code
-                    below to continue.
-                </p>
+    if (!/^\d{6}$/.test(otpCode)) {
+      setMessage("Please enter the complete 6-digit code.");
+      setMessageType("error");
+      return;
+    }
 
-                <div className="otp-destination">
-                    <div className="otp-mail-icon">
-                        <Mail size={19} />
-                    </div>
+    // TODO: Connect Laravel Verify OTP API
+    setMessage("Code entered. Verification API is not connected.");
+    setMessageType("info");
+  };
+  // Resend OTP
+  const handleResend = () => {
+    if (timeLeft > 0) return;
 
-                    <div className="otp-destination-text">
-                        <span>Verification email sent to</span>
-                        <strong>your registered email address</strong>
-                    </div>
-                </div>
+    // TODO: Connect Laravel resend OTP API
+    setOtp("");
+    setTimeLeft(RESEND_SECONDS);
+    setMessage("Demo timer restarted. Resend API is not connected.");
+    setMessageType("info");
+  };
 
-                <form onSubmit={handleVerify}>
+  // Format countdown time
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
 
-                    <label htmlFor="otp-code" className="otp-label">
-                        One-Time Password (OTP)
-                    </label>
+    return `${String(minutes).padStart(2, "0")}:${String(
+      remainingSeconds,
+    ).padStart(2, "0")}`;
+  };
 
-                    <div className="otp-code-container">
-                        <div className="otp-code-boxes">
-                            {[0, 1, 2, 3, 4, 5].map((index) => (
-                                <div
-                                    key={index}
-                                    className={`otp-code-box ${otp[index] ? "filled" : ""}`}
-                                >
-                                    {otp[index] || ""}
-                                </div>
-                            ))}
-                        </div>
+  return (
+    <main
+      className="
+        flex min-h-dvh w-full items-center justify-center
+        bg-[#edf3fc] px-4 py-8 font-sans
+        sm:px-6 sm:py-10
+        dark:bg-slate-900
+      "
+    >
+      <div className="w-full max-width: 480px;">
+        {/* OTP Card */}
+        <section
+          className="
+            w-full rounded-3xl border border-slate-200
+            bg-white p-6
+            shadow-[0_12px_45px_rgba(30,64,175,0.10)]
+            sm:p-8 lg:p-10
+            dark:border-slate-700 dark:bg-slate-800
+          "
+        >
+          {/* Header */}
+          <header className="mb-6 text-center">
+            <div
+              className="
+                mx-auto mb-5 flex size-16
+                items-center justify-center rounded-2xl
+                bg-blue-50 text-[#2563eb]
+                sm:size-20
+                dark:bg-blue-500/10 dark:text-blue-400
+              "
+            >
+              <ShieldCheck size={34} strokeWidth={1.8} />
+            </div>
 
-                        <input
-                            type="text"
-                            id="otp-code"
-                            className="otp-hidden-input"
-                            value={otp}
-                            onChange={handleOTPChange}
-                            inputMode="numeric"
-                            autoComplete="one-time-code"
-                            maxLength={6}
-                            aria-label="Enter 6-digit verification code"
-                            required
-                        />
-                    </div>
+            <h1
+              className="
+                text-[26px] font-bold tracking-tight
+                text-[#081a42] sm:text-[30px]
+                dark:text-white
+              "
+            >
+              Verify Your Identity
+            </h1>
 
-                    <div className="otp-timer">
-                        <span>
-                            <Clock3 size={15} />
-                            Code expires in
-                        </span>
+            <p
+              className="
+                mx-auto mt-3 max-w-sm text-sm
+                leading-relaxed text-slate-500
+                dark:text-slate-400
+              "
+            >
+              Enter the 6-digit verification code sent to your registered email
+              address.
+            </p>
+          </header>
 
-                        <strong className={timeLeft <= 10 ? "otp-expiring" : ""}>
-                            {formatTime(timeLeft)}
-                        </strong>
-                    </div>
+          {/* Email Information */}
+          <div
+            className="
+              mb-6 flex items-center gap-3
+              rounded-xl border border-slate-200
+              bg-slate-50 p-4
+              dark:border-slate-700 dark:bg-slate-900/50
+            "
+          >
+            <div
+              className="
+                flex size-11 shrink-0 items-center
+                justify-center rounded-xl
+                bg-blue-100 text-blue-600
+                dark:bg-blue-500/15 dark:text-blue-400
+              "
+            >
+              <Mail size={21} />
+            </div>
 
-                    <button
-                        type="button"
-                        className="otp-resend-button"
-                        onClick={handleResend}
-                        disabled={timeLeft > 0}
-                    >
-                        <RefreshCw size={15} />
-                        Resend Verification Code
-                    </button>
+            <div className="min-w-0">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Verification code sent to
+              </p>
 
-                    {message && (
-                        <div className={`otp-message ${messageType}`}>
-                            {messageType === "success" && (
-                                <CheckCircle2 size={16} />
-                            )}
+              <p
+                className="
+                  mt-1 wrap-break-word text-sm font-semibold
+                  text-slate-800 dark:text-slate-200
+                "
+              >
+                Your registered email
+              </p>
+            </div>
+          </div>
 
-                            {messageType === "error" && (
-                                <ShieldCheck size={16} />
-                            )}
+          {/* OTP Form */}
+          <form onSubmit={handleVerify} noValidate className="space-y-5">
+            {/* OTP Input */}
+            <div>
+              <p className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                One-Time Password (OTP)
+              </p>
 
-                            {message}
-                        </div>
-                    )}
+              <div className="grid grid-cols-6 gap-2 sm:gap-3">
+                {otp.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(element) => {
+                      inputRefs.current[index] = element;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    maxLength={1}
+                    value={digit}
+                    onChange={(event) => handleOTPChange(event, index)}
+                    onKeyDown={(event) => handleKeyDown(event, index)}
+                    onPaste={handlePaste}
+                    onFocus={(event) => event.target.select()}
+                    aria-label={`OTP digit ${index + 1}`}
+                    className={`
+                    h-12 w-full min-w-0
+                    rounded-xl border
+                    text-center text-xl font-bold
+                    outline-none transition-all
+                    sm:h-15 sm:text-2xl
 
-                    <button type="submit" className="otp-verify-button">
-                        Verify Code
-                        <ArrowRight size={17} />
-                    </button>
+                    focus:border-blue-500
+                    focus:ring-4
+                    focus:ring-blue-500/10
 
-                    <a href="/" className="otp-back-link">
-                        <ArrowLeft size={15} />
-                        Back to Reset Password
-                    </a>
+                    ${
+                      digit
+                        ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"
+                        : "border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+                    }
+                `}
+                  />
+                ))}
+              </div>
+            </div>
 
-                </form>
-            </main>
+            {/* Countdown Timer */}
+            <div className="flex items-center justify-between gap-2">
+              <div
+                className="
+                  flex items-center gap-1.5 text-xs
+                  text-slate-500 sm:text-sm
+                  dark:text-slate-400
+                "
+              >
+                <Clock3 size={16} />
+                Resend available in
+              </div>
 
-            <footer className="otp-footer">
-                <span>
-                    <ShieldCheck size={13} />
-                    256-Bit Hardware Encrypted Terminal
-                </span>
+              <strong
+                className={`
+                  text-sm font-semibold tabular-nums
+                  ${
+                    timeLeft <= 10
+                      ? "text-red-500"
+                      : "text-blue-600 dark:text-blue-400"
+                  }
+                `}
+              >
+                {formatTime(timeLeft)}
+              </strong>
+            </div>
 
-                <span>
-                    Apex Gear POS Suite v4.8.2-prod • Central Store ID #04
-                </span>
-            </footer>
+            {/* Resend Button */}
+            <button
+              type="button"
+              onClick={handleResend}
+              disabled={timeLeft > 0}
+              className="
+                flex min-h-10 w-full items-center
+                justify-center gap-2 rounded-lg
+                text-sm font-semibold text-blue-600
+                transition-all
+                enabled:hover:bg-blue-50
+                enabled:active:scale-[0.98]
+                focus-visible:ring-2 focus-visible:ring-blue-500
+                disabled:cursor-not-allowed
+                disabled:text-slate-400
+                dark:text-blue-400
+                dark:enabled:hover:bg-blue-500/10
+                dark:disabled:text-slate-500
+              "
+            >
+              <RefreshCw size={16} />
+              Resend Verification Code
+            </button>
 
-        </div>
-    );
+            {/* Feedback Message */}
+            {message && (
+              <div
+                id="otp-message"
+                role={messageType === "error" ? "alert" : "status"}
+                className={`
+                  flex items-start gap-2 rounded-xl
+                  border p-3 text-sm leading-relaxed
+
+                  ${
+                    messageType === "error"
+                      ? `border-red-200 bg-red-50 text-red-600
+                         dark:border-red-500/30
+                         dark:bg-red-500/10`
+                      : `border-blue-200 bg-blue-50 text-blue-700
+                         dark:border-blue-500/30
+                         dark:bg-blue-500/10
+                         dark:text-blue-400`
+                  }
+                `}
+              >
+                <AlertCircle size={18} className="mt-0.5 shrink-0" />
+
+                <span>{message}</span>
+              </div>
+            )}
+
+            {/* Verify Button */}
+            <button
+              type="submit"
+              className="
+                flex h-12 w-full items-center
+                justify-center gap-2 rounded-xl
+                bg-linear-to-r from-[#2563eb] to-[#1d4ed8]
+                px-4 text-base font-semibold text-white
+                shadow-md shadow-blue-600/20
+                transition-all duration-200
+                hover:from-blue-700 hover:to-blue-800
+                active:scale-[0.98]
+                focus-visible:ring-4 focus-visible:ring-blue-200
+                sm:h-13
+              "
+            >
+              Verify Code
+              <ArrowRight size={19} />
+            </button>
+
+            {/* Back Link */}
+            <Link
+              to="/forgot-password"
+              className="
+                flex min-h-11 items-center justify-center
+                gap-2 rounded-xl text-sm font-semibold
+                text-blue-600 transition-all
+                hover:bg-blue-50 hover:text-blue-800
+                active:scale-[0.98]
+                focus-visible:ring-2 focus-visible:ring-blue-500
+                dark:text-blue-400
+                dark:hover:bg-blue-500/10
+              "
+            >
+              <ArrowLeft size={17} />
+              Back to Forgot Password
+            </Link>
+          </form>
+
+          {/* Card Footer */}
+          <footer
+            className="
+              mt-5 flex items-center justify-center
+              gap-2 border-t border-slate-200 pt-5
+              text-center text-xs text-slate-500
+              dark:border-slate-700 dark:text-slate-400
+            "
+          >
+            <LockKeyhole
+              size={16}
+              className="shrink-0 text-blue-600 dark:text-blue-400"
+            />
+            Secure staff account recovery
+          </footer>
+        </section>
+
+        {/* Copyright */}
+        <footer
+          className="
+            mt-6 text-center text-xs leading-relaxed
+            text-slate-500 dark:text-slate-400
+          "
+        >
+          © {new Date().getFullYear()} PTC Accessories
+          <span className="block mt-1">POS Management System</span>
+        </footer>
+      </div>
+    </main>
+  );
 }
 
 export default VerifyOTP;
