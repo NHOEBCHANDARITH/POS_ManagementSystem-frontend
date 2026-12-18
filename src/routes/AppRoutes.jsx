@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import ForgotPasswordPage from "../pages/Auth/ForgotPasswordPage";
 import Register from "../pages/Auth/Register";
 import POSLayout from "../Layout/POSLayout";
@@ -6,7 +6,36 @@ import Loginpage from "../pages/Auth/Loginpage";
 import VerifyOTP from "../pages/Auth/VerifyOTP";
 import ResetPassword from "../pages/Auth/ResetPassword";
 import ResetSuccess from "../pages/Auth/ResetSuccess";
+import POSCheckout from "../pages/POS/POSCheckout";
+import ProductDetailsPage from "../pages/POS/ProductDetailsPage";
+import ShoppingCart from "../pages/POS/ShoppingCart";
+import DiscountTax from "../pages/POS/DiscountTax";
+import PaymentReceipt from "../pages/POS/PaymentReceipt";
+import SalesHistory from "../pages/Sales/SalesHistory";
+import SalesReport from "../pages/Sales/SalesReport";
+import usePOS from "../hooks/usePOS";
 function AppRoutes() {
+  const navigate = useNavigate();
+  const {
+    cart,
+    cartCount,
+    totals,
+    adjustments,
+    setAdjustments,
+    transactions,
+    receipt,
+    addToCart,
+    updateQuantity,
+    removeItem,
+    completeSale,
+    newSale,
+    onRefund,
+  } = usePOS();
+
+  const handleNewSale = () => {
+    newSale();
+    navigate("/checkout");
+  };
   return (
     <Routes>
       <Route path="/register" element={<Register />} />
@@ -15,21 +44,62 @@ function AppRoutes() {
       <Route path="verify-otp" element={<VerifyOTP />} />
       <Route path="reset-password" element={<ResetPassword />} />
       <Route path="reset-success" element={<ResetSuccess />} />
-      <Route path="/" element={<POSLayout />}>
-        <Route path="/dashboard" element={<h1>Dashboard</h1>} />
-        <Route path="/products" element={<h1>Products</h1>} />
-        <Route path="/categories" element={<h1>Categories</h1>} />
-        <Route path="/inventory" element={<h1>Inventory</h1>} />
-        <Route path="/checkout" element={<h1>Checkout</h1>} />
-        <Route path="/sales" element={<h1>Sales History</h1>} />
-        <Route path="/reports" element={<h1>Sales Report</h1>} />
-        <Route path="/users" element={<h1>Users</h1>} />
-        <Route path="/logs" element={<h1>Activity Logs</h1>} />
-        <Route path="/settings" element={<h1>Settings</h1>} />
+      <Route path="/" element={<POSLayout cartCount={cartCount} />}>
+        <Route index element={<Navigate to="/checkout" replace />} />
+        <Route path="dashboard" element={<h1>Dashboard</h1>} />
+        <Route path="products" element={<h1>Products</h1>} />
+        <Route path="categories" element={<h1>Categories</h1>} />
+        <Route path="inventory" element={<h1>Inventory</h1>} />
+        <Route path="checkout" element={<POSCheckout cart={cart} addToCart={addToCart} />} />
+        <Route path="products/:id" element={<ProductDetailsPage addToCart={addToCart} />} />
+        <Route
+          path="cart"
+          element={
+            <ShoppingCart
+              cart={cart}
+              totals={totals}
+              updateQuantity={updateQuantity}
+              removeItem={removeItem}
+            />
+          }
+        />
+        <Route
+          path="discount-tax"
+          element={
+            <DiscountTax
+              cart={cart}
+              totals={totals}
+              adjustments={adjustments}
+              setAdjustments={setAdjustments}
+            />
+          }
+        />
+
+        <Route
+          path="payment"
+          element={
+            <PaymentReceipt
+              cart={cart}
+              totals={totals}
+              receipt={receipt}
+              completeSale={completeSale}
+              newSale={handleNewSale}
+            />
+          }
+        />
+
+        <Route
+          path="sales"
+          element={<SalesHistory transactions={transactions} onRefund={onRefund} />}
+        />
+
+        <Route path="reports" element={<SalesReport transactions={transactions} />} />
+
+        <Route path="users" element={<h1>Users</h1>} />
+        <Route path="logs" element={<h1>Activity Logs</h1>} />
+        <Route path="settings" element={<h1>Settings</h1>} />
       </Route>
-      {/* Unknown Route */}
     </Routes>
   );
 }
-
 export default AppRoutes;

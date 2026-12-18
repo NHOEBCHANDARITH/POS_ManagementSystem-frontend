@@ -11,7 +11,7 @@ import { Link } from "react-router-dom";
 import Input from "../common/Input";
 import Button from "../common/Button";
 import useLogin from "../../hooks/useLogin";
-import logo from "../../asset/images/logo.png";
+import logo from "../../assets/images/logo.png";
 
 export default function LoginForm({ onSuccess }) {
   const login = useLogin(onSuccess);

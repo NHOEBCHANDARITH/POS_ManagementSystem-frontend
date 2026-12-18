@@ -1,5 +1,5 @@
 import { Mail } from "lucide-react";
-import logo from "../../asset/images/logo.png";
+import logo from "../../assets/images/logo.png";
 
 export default function LoginBanner() {
   const supportEmail =
