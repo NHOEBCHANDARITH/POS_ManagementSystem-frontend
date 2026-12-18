@@ -1,308 +1,551 @@
-
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import {
-    Eye,
-    EyeOff,
-    KeyRound,
-    LockKeyhole,
-    Grid3X3,
-    ShieldCheck,
-    UserRound,
-    Wifi,
-    Clock3,
-    CheckCircle2,
-    ArrowRight,
-    ArrowLeft,
-    Fingerprint
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  ShieldCheck,
+  CheckCircle2,
+  Circle,
+  AlertCircle,
+  ArrowRight,
+  ArrowLeft,
 } from "lucide-react";
 
-import "../ResetPassword.css";
-
 function ResetPassword() {
-    const [otp, setOtp] = useState("");
-    const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [pin, setPin] = useState("");
+  // Form states
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Password visibility
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const [logoutOtherTerminals, setLogoutOtherTerminals] = useState(true);
+  // Validation states
+  const [errors, setErrors] = useState({});
+  const [message, setMessage] = useState("");
+  const passwordsMatch =
+    confirmPassword.length > 0 && password === confirmPassword;
+  // ResetPassword
+  const validatePassword = (value) => {
+    if (!value) {
+      return "Please enter your new password.";
+    }
 
-    const [message, setMessage] = useState("");
-    const [messageType, setMessageType] = useState("");
+    if (value.length < 8) {
+      return "Password must be at least 8 characters.";
+    }
 
-    const hasMinimumLength = password.length >= 8;
-    const hasNumber = /[0-9]/.test(password);
-    const hasSymbol = /[^A-Za-z0-9]/.test(password);
+    if (!/[0-9]/.test(value)) {
+      return "Password must contain at least one number.";
+    }
 
-    const handleSubmit = (event) => {
-        event.preventDefault();
+    if (!/[^A-Za-z0-9\s]/.test(value)) {
+      return "Password must contain at least one symbol.";
+    }
 
-        setMessage("");
-        setMessageType("");
+    return "";
+  };
+  // Handle password change
+  const handlePasswordChange = (event) => {
+    setPassword(event.target.value);
 
-        if (!/^\d{6}$/.test(otp)) {
-            setMessage("Please enter a valid 6-digit verification code.");
-            setMessageType("error");
-            return;
-        }
+    setErrors((previous) => ({
+      ...previous,
+      password: undefined,
+      confirmPassword: undefined,
+    }));
 
-        if (!hasMinimumLength || !hasNumber || !hasSymbol) {
-            setMessage("Please create a password that meets all requirements.");
-            setMessageType("error");
-            return;
-        }
+    setMessage("");
+  };
 
-        if (password !== confirmPassword) {
-            setMessage("Your passwords do not match.");
-            setMessageType("error");
-            return;
-        }
+  // Handle confirm password
+  const handleConfirmPasswordChange = (event) => {
+    setConfirmPassword(event.target.value);
 
-        if (!/^\d{4}$/.test(pin)) {
-            setMessage("Please enter a valid 4-digit terminal PIN.");
-            setMessageType("error");
-            return;
-        }
+    setErrors((previous) => ({
+      ...previous,
+      confirmPassword: undefined,
+    }));
 
-        setMessage("Your password information has been validated successfully.");
-        setMessageType("success");
-    };
+    setMessage("");
+  };
 
-    return (
-        <div className="reset-page">
+  // Validate form
+  const handleSubmit = (event) => {
+    event.preventDefault();
 
-            <header className="page-header">
-                <h1 className="brand-name">APEX GEAR</h1>
+    const newErrors = {};
+    setMessage("");
 
-                <div className="terminal-status">
-                    <span className="status-dot"></span>
-                    Internal Terminal Access • Workstation #04
+    const passwordError = validatePassword(password);
+
+    if (passwordError) {
+      newErrors.password = passwordError;
+    }
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = "Please confirm your password.";
+    } else if (password !== confirmPassword) {
+      newErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    setErrors(newErrors);
+
+    if (Object.keys(newErrors).length > 0) {
+      return;
+    }
+
+    // TODO: Connect Laravel Reset Password API
+
+    setMessage("Validation passed. Reset password API is not connected.");
+  };
+
+  // Shared input style
+  const inputClass = `
+    h-12 w-full min-w-0 rounded-xl border
+    bg-slate-50 pl-11 pr-12
+    text-base text-slate-900
+    outline-none transition-all duration-200
+    placeholder:text-slate-400
+    focus:ring-4
+    sm:h-13
+    dark:bg-slate-900
+    dark:text-slate-100
+  `;
+
+  const normalBorder = `
+    border-slate-300
+    hover:border-blue-400
+    focus:border-blue-500
+    focus:ring-blue-500/10
+    dark:border-slate-600
+    dark:focus:border-blue-500
+  `;
+
+  const errorBorder = `
+    border-red-500
+    focus:border-red-500
+    focus:ring-red-500/10
+  `;
+
+  return (
+    <main
+      className="
+        flex min-h-dvh w-full
+        items-center justify-center
+        bg-[#edf3fc] px-4 py-6 font-sans
+        sm:px-6 sm:py-10
+        dark:bg-slate-900
+      "
+    >
+      <div className="w-full max-w-135">
+        {/* Reset Password Card */}
+        <section
+          className="
+            w-full rounded-2xl border
+            border-slate-200 bg-white
+            p-5 sm:rounded-3xl sm:p-8 lg:p-10
+            shadow-[0_12px_45px_rgba(30,64,175,0.10)]
+            dark:border-slate-700 dark:bg-slate-800
+          "
+        >
+          {/* Header */}
+          <header className="mb-7 text-center">
+            <div
+              className="
+                mx-auto mb-5 flex size-16
+                items-center justify-center
+                rounded-2xl bg-blue-50
+                text-[#2563eb] sm:size-20
+                dark:bg-blue-500/10
+                dark:text-blue-400
+              "
+            >
+              <LockKeyhole size={34} strokeWidth={1.8} />
+            </div>
+
+            <h1
+              className="
+                text-[26px] font-bold tracking-tight
+                text-[#081a42] sm:text-[30px]
+                dark:text-white
+              "
+            >
+              Reset Password
+            </h1>
+
+            <p
+              className="
+                mx-auto mt-3 max-w-sm
+                text-sm leading-relaxed
+                text-slate-500 dark:text-slate-400
+              "
+            >
+              Create a new password to securely access your staff account.
+            </p>
+          </header>
+
+          {/* Form */}
+          <form onSubmit={handleSubmit} noValidate className="space-y-5">
+            {/* New Password */}
+            <div>
+              <label
+                htmlFor="password"
+                className="
+                  mb-2 block text-sm font-semibold
+                  text-slate-700 dark:text-slate-200
+                "
+              >
+                New Password
+                <span className="ml-1 text-red-500">*</span>
+              </label>
+
+              <div className="relative">
+                <LockKeyhole
+                  size={19}
+                  className="
+                    pointer-events-none absolute
+                    left-3.5 top-1/2
+                    -translate-y-1/2 text-slate-400
+                  "
+                  aria-hidden="true"
+                />
+
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter new password"
+                  value={password}
+                  onChange={handlePasswordChange}
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password
+                      ? "password-error password-requirements"
+                      : "password-requirements"
+                  }
+                  required
+                  className={`
+                    ${inputClass}
+                    ${errors.password ? errorBorder : normalBorder}
+                  `}
+                />
+
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((previous) => !previous)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="
+                    absolute right-2 top-1/2
+                    -translate-y-1/2 rounded-lg p-2
+                    text-slate-400 transition
+                    hover:bg-blue-50 hover:text-blue-600
+                    focus-visible:ring-2
+                    focus-visible:ring-blue-500
+                    dark:hover:bg-slate-700
+                  "
+                >
+                  {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
+
+              {/* Password Error */}
+              {errors.password ? (
+                <p
+                  id="password-error"
+                  role="alert"
+                  className="mt-2 flex items-center gap-1.5
+    text-xs font-medium text-red-600
+    dark:text-red-400"
+                >
+                  <AlertCircle size={14} className="shrink-0" />
+                  {errors.password}
+                </p>
+              ) : password && !validatePassword(password) ? (
+                <p
+                  id="password-success"
+                  aria-live="polite"
+                  className="mt-2 flex items-center gap-1.5
+                    text-xs font-medium text-emerald-600
+                     dark:text-emerald-400"
+                >
+                  <CheckCircle2 size={14} className="shrink-0" />
+                  Password meets all requirements.
+                </p>
+              ) : null}
+
+              {/* Password Strength Indicator */}
+              {/* <div className="mt-3">
+                <div aria-hidden="true" className="grid grid-cols-3 gap-2">
+                  {[1, 2, 3].map((level) => (
+                    <div
+                      key={level}
+                      className={`
+                        h-1.5 rounded-full transition-colors
+                        ${
+                          level <= strength
+                            ? strengthColor
+                            : "bg-slate-200 dark:bg-slate-700"
+                        }
+                      `}
+                    />
+                  ))}
                 </div>
-            </header>
+              </div> */}
+            </div>
 
-            <main className="reset-card">
+            {/* Confirm Password */}
+            <div>
+              <label
+                htmlFor="confirm-password"
+                className="
+                  mb-2 block text-sm font-semibold
+                  text-slate-700 dark:text-slate-200
+                "
+              >
+                Confirm New Password
+                <span className="ml-1 text-red-500">*</span>
+              </label>
 
-                <div className="card-top-border"></div>
+              <div className="relative">
+                <LockKeyhole
+                  size={19}
+                  className="
+                    pointer-events-none absolute
+                    left-3.5 top-1/2
+                    -translate-y-1/2 text-slate-400
+                  "
+                  aria-hidden="true"
+                />
 
-                <div className="card-heading">
-                    <div>
-                        <h2>Reset Password</h2>
+                <input
+                  id="confirm-password"
+                  name="password_confirmation"
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm new password"
+                  value={confirmPassword}
+                  onChange={handleConfirmPasswordChange}
+                  autoComplete="new-password"
+                  aria-invalid={Boolean(
+                    errors.confirmPassword ||
+                    (confirmPassword && !passwordsMatch),
+                  )}
+                  aria-describedby={
+                    errors.password
+                      ? "password-error"
+                      : password && !validatePassword(password)
+                        ? "password-success"
+                        : undefined
+                  }
+                  required
+                  className={`
+                    ${inputClass}
+                    ${
+                      errors.confirmPassword ||
+                      (confirmPassword && !passwordsMatch)
+                        ? errorBorder
+                        : passwordsMatch
+                          ? `
+                            border-emerald-500
+                            focus:border-emerald-500
+                            focus:ring-emerald-500/10
+                          `
+                          : normalBorder
+                    }
+                  `}
+                />
 
-                        <p>
-                            Create a new secure password and 4-digit
-                            quick register PIN for cashier authentication
-                            on Workstation #04.
-                        </p>
-                    </div>
-                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowConfirmPassword((previous) => !previous)
+                  }
+                  aria-label={
+                    showConfirmPassword
+                      ? "Hide confirmation password"
+                      : "Show confirmation password"
+                  }
+                  className="
+                    absolute right-2 top-1/2
+                    -translate-y-1/2 rounded-lg p-2
+                    text-slate-400 transition
+                    hover:bg-blue-50 hover:text-blue-600
+                    focus-visible:ring-2
+                    focus-visible:ring-blue-500
+                    dark:hover:bg-slate-700
+                  "
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
+                </button>
+              </div>
 
-                <form onSubmit={handleSubmit}>
+              {/* Confirm Password Feedback */}
+              {errors.confirmPassword ? (
+                <p
+                  id="confirm-password-feedback"
+                  role="alert"
+                  className="
+                    mt-2 flex items-center gap-1.5
+                    text-xs text-red-600
+                    dark:text-red-400
+                  "
+                >
+                  <AlertCircle size={14} className="shrink-0" />
+                  {errors.confirmPassword}
+                </p>
+              ) : confirmPassword ? (
+                <p
+                  id="confirm-password-feedback"
+                  aria-live="polite"
+                  className={`
+                    mt-2 flex items-center gap-1.5 text-xs
+                    ${
+                      passwordsMatch
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-red-600 dark:text-red-400"
+                    }
+                  `}
+                >
+                  {passwordsMatch ? (
+                    <CheckCircle2 size={14} />
+                  ) : (
+                    <AlertCircle size={14} />
+                  )}
 
-                    <div className="section-heading">
-                        <label htmlFor="otp">One-Time Security Token</label>
+                  {passwordsMatch
+                    ? "Passwords match."
+                    : "Passwords do not match."}
+                </p>
+              ) : null}
+            </div>
 
-                        <span className="verified-status">
-                            <CheckCircle2 size={13} />
-                            Verified via SMS
-                        </span>
-                    </div>
+            {/* Security Information */}
+            <div
+              className="
+                flex items-start gap-3 rounded-xl
+                border border-blue-100 bg-blue-50 p-3.5
+                dark:border-blue-500/20
+                dark:bg-blue-500/10
+              "
+            >
+              <ShieldCheck
+                size={21}
+                className="
+                  mt-0.5 shrink-0 text-blue-600
+                  dark:text-blue-400
+                "
+              />
 
-                    <div className="input-wrapper">
-                        <KeyRound className="input-icon" size={17} />
+              <p
+                className="
+                  text-xs leading-relaxed text-blue-700
+                  dark:text-blue-300
+                "
+              >
+                For your security, existing sessions should be signed out after
+                resetting your password.
+              </p>
+            </div>
 
-                        <input
-                            type="text"
-                            id="otp"
-                            placeholder="Enter 6-digit code"
-                            value={otp}
-                            onChange={(event) => {
-                                const value = event.target.value
-                                    .replace(/\D/g, "")
-                                    .slice(0, 6);
+            {/* Form Feedback */}
+            {message && (
+              <div
+                role="status"
+                className="
+                  flex items-start gap-2 rounded-xl
+                  border border-blue-200
+                  bg-blue-50 p-3 text-sm text-blue-700
+                  dark:border-blue-500/30
+                  dark:bg-blue-500/10
+                  dark:text-blue-300
+                "
+              >
+                <AlertCircle size={18} className="mt-0.5 shrink-0" />
+                {message}
+              </div>
+            )}
 
-                                setOtp(value);
-                            }}
-                            inputMode="numeric"
-                            maxLength="6"
-                            required
-                        />
+            {/* Reset Password Button */}
+            <button
+              type="submit"
+              className="
+                flex h-12 w-full items-center
+                justify-center gap-2 rounded-xl
+                bg-linear-to-r
+                from-[#2563eb] to-[#1d4ed8]
+                px-4 text-base font-semibold text-white
+                shadow-md shadow-blue-600/20
+                transition-all duration-200
+                hover:from-blue-700 hover:to-blue-800
+                active:scale-[0.98]
+                focus-visible:ring-4
+                focus-visible:ring-blue-200
+                sm:h-13
+              "
+            >
+              Reset Password
+              <ArrowRight size={19} />
+            </button>
 
-                        <span className="expiry-badge">
-                            <Clock3 size={12} />
-                            EXPIRES 08:44
-                        </span>
-                    </div>
+            {/* Back to Login */}
+            <Link
+              to="/login"
+              className="
+                flex min-h-11 items-center
+                justify-center gap-2 rounded-xl
+                text-sm font-semibold text-blue-600
+                transition-all
+                hover:bg-blue-50 hover:text-blue-800
+                active:scale-[0.98]
+                focus-visible:ring-2
+                focus-visible:ring-blue-500
+                dark:text-blue-400
+                dark:hover:bg-blue-500/10
+              "
+            >
+              <ArrowLeft size={17} />
+              Back to Login
+            </Link>
+          </form>
 
-                    <div className="form-section">
-                        <label htmlFor="password">
-                            New Secure Password
-                        </label>
+          {/* Card Footer */}
+          <footer
+            className="
+              mt-5 flex items-center justify-center gap-2
+              border-t border-slate-200 pt-5
+              text-center text-xs text-slate-500
+              dark:border-slate-700 dark:text-slate-400
+            "
+          >
+            <ShieldCheck
+              size={16}
+              className="
+                shrink-0 text-blue-600 dark:text-blue-400
+              "
+            />
+            Secure staff account recovery
+          </footer>
+        </section>
 
-                        <div className="input-wrapper">
-                            <LockKeyhole className="input-icon" size={17} />
-
-                            <input
-                                type={showPassword ? "text" : "password"}
-                                id="password"
-                                placeholder="Minimum 8 characters"
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                                required
-                            />
-
-                            <button
-                                type="button"
-                                className="visibility-button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                aria-label={showPassword ? "Hide password" : "Show password"}
-                            >
-                                {showPassword ? (
-                                    <EyeOff size={18} />
-                                ) : (
-                                    <Eye size={18} />
-                                )}
-                            </button>
-                        </div>
-
-                        <div className="password-requirements">
-                            <div className={`requirement-line ${hasMinimumLength ? "valid" : ""}`}></div>
-                            <div className={`requirement-line ${hasNumber ? "valid" : ""}`}></div>
-                            <div className={`requirement-line ${hasSymbol ? "valid" : ""}`}></div>
-                        </div>
-
-                        <div className="requirement-text">
-                            <span className={hasMinimumLength ? "valid" : ""}>
-                                {hasMinimumLength ? "✓" : "○"} 8+ Chars
-                            </span>
-
-                            <span className={hasNumber ? "valid" : ""}>
-                                {hasNumber ? "✓" : "○"} 1+ Number
-                            </span>
-
-                            <span className={hasSymbol ? "valid" : ""}>
-                                {hasSymbol ? "✓" : "○"} 1+ Symbol
-                            </span>
-                        </div>
-                    </div>
-
-                    <div className="form-section">
-                        <label htmlFor="confirm-password">
-                            Confirm New Password
-                        </label>
-
-                        <div className="input-wrapper">
-                            <LockKeyhole className="input-icon" size={17} />
-
-                            <input
-                                type={showConfirmPassword ? "text" : "password"}
-                                id="confirm-password"
-                                placeholder="Re-enter password"
-                                value={confirmPassword}
-                                onChange={(event) => setConfirmPassword(event.target.value)}
-                                required
-                            />
-
-                            <button
-                                type="button"
-                                className="visibility-button"
-                                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                            >
-                                {showConfirmPassword ? (
-                                    <EyeOff size={18} />
-                                ) : (
-                                    <Eye size={18} />
-                                )}
-                            </button>
-                        </div>
-                    </div>
-
-                    <div className="form-section">
-                        <div className="section-heading">
-                            <label htmlFor="pin">Terminal Quick-PIN</label>
-
-                            <span className="pin-hint">
-                                <Fingerprint size={13} />
-                                Touchpad Switching
-                            </span>
-                        </div>
-
-                        <div className="pin-wrapper">
-                            <Grid3X3 className="input-icon" size={17} />
-
-                            <input
-                                type="password"
-                                id="pin"
-                                placeholder="Enter 4-digit PIN"
-                                value={pin}
-                                onChange={(event) => {
-                                    const value = event.target.value
-                                        .replace(/\D/g, "")
-                                        .slice(0, 4);
-
-                                    setPin(value);
-                                }}
-                                inputMode="numeric"
-                                maxLength="4"
-                                required
-                            />
-                        </div>
-                    </div>
-
-                    <div className="security-option">
-                        <input
-                            type="checkbox"
-                            id="logout-terminals"
-                            checked={logoutOtherTerminals}
-                            onChange={(event) => setLogoutOtherTerminals(event.target.checked)}
-                        />
-
-                        <label htmlFor="logout-terminals">
-                            <strong>
-                                Log out of all other active register terminals immediately
-                            </strong>
-
-                            <span>
-                                Forces immediate sign-off across Terminal #01, #02,
-                                and Mobile POS Cart.
-                            </span>
-                        </label>
-                    </div>
-
-                    {message && (
-                        <div className={`form-message ${messageType}`}>
-                            {message}
-                        </div>
-                    )}
-
-                    <button type="submit" className="update-button">
-                        Update Password &amp; Access POS
-                        <ArrowRight size={17} />
-                    </button>
-
-                    <a href="/" className="cancel-link">
-                        <ArrowLeft size={14} />
-                        Cancel and return to login
-                    </a>
-
-                </form>
-            </main>
-
-            <footer className="page-footer">
-                <span className="security-footer">
-                    <ShieldCheck size={13} />
-                    256-Bit Hardware Encrypted Terminal
-                </span>
-
-                <span>
-                    Apex Gear POS Suite v4.8.2-prod • Central Store ID #04
-                </span>
-            </footer>
-
-        </div>
-    );
+        {/* Page Footer */}
+        <footer
+          className="
+            mt-6 text-center text-xs leading-relaxed
+            text-slate-500 dark:text-slate-400
+          "
+        >
+          © {new Date().getFullYear()} PTC Accessories
+          <span className="mt-1 block">POS Management System</span>
+        </footer>
+      </div>
+    </main>
+  );
 }
 
 export default ResetPassword;

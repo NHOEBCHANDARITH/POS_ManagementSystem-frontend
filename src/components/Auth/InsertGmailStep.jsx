@@ -1,5 +1,6 @@
 import React from "react";
-
+import { Link } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 function InsertGmailStep({ email, onEmailChange, onSubmit }) {
   return (
     <>
@@ -19,7 +20,7 @@ function InsertGmailStep({ email, onEmailChange, onSubmit }) {
             htmlFor="employee-gmail"
             className="text-sm font-semibold text-[#1e293b]"
           >
-            Gmail 
+            Gmail
           </label>
           <span className="text-sm font-medium text-[#94a3b8]">Required</span>
         </div>
@@ -29,7 +30,7 @@ function InsertGmailStep({ email, onEmailChange, onSubmit }) {
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4 text-[#94a3b8]">
             <svg
               aria-hidden="true"
-              className="h-[18px] w-[18px]"
+              className="h-4.5 w-4.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -87,7 +88,7 @@ function InsertGmailStep({ email, onEmailChange, onSubmit }) {
             <span>Send Reset Token</span>
             <svg
               aria-hidden="true"
-              className="h-[18px] w-[18px]"
+              className="h-4.5 w-4.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -100,25 +101,34 @@ function InsertGmailStep({ email, onEmailChange, onSubmit }) {
             </svg>
           </button>
 
-          <button
-            type="button"
-            className="flex w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-[#f3f5f8] py-3.5 text-[15.5px] font-semibold text-[#1e293b] transition hover:bg-[#e9edf3] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0d5bd9] focus-visible:ring-offset-2"
+          <Link
+            to="/login"
+            className="
+    flex h-13 w-full items-center justify-center gap-2.5
+    rounded-xl border border-slate-200
+    bg-slate-50 text-base font-semibold text-slate-700
+    cursor-pointer transition-all duration-200
+
+    hover:border-blue-200
+    hover:bg-blue-50
+    hover:text-blue-600
+
+    active:scale-[0.98]
+    focus-visible:outline-none
+    focus-visible:ring-2
+    focus-visible:ring-blue-500
+
+    dark:border-slate-700
+    dark:bg-slate-800
+    dark:text-slate-300
+    dark:hover:border-blue-500/30
+    dark:hover:bg-blue-500/10
+    dark:hover:text-blue-400
+  "
           >
-            <svg
-              aria-hidden="true"
-              className="h-[18px] w-[18px]"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="m12 19-7-7 7-7" />
-              <path d="M19 12H5" />
-            </svg>
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" />
             <span>Return to Login</span>
-          </button>
+          </Link>
         </div>
       </form>
     </>

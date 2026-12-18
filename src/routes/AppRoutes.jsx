@@ -4,6 +4,7 @@ import Register from "../pages/Auth/Register";
 import POSLayout from "../Layout/POSLayout";
 import Loginpage from "../pages/Auth/Loginpage";
 import VerifyOTP from "../pages/Auth/VerifyOTP";
+import ResetPassword from "../pages/Auth/ResetPassword";
 function AppRoutes() {
   return (
     <Routes>
@@ -11,6 +12,7 @@ function AppRoutes() {
       <Route path="/login" element={<Loginpage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="verify-otp" element={<VerifyOTP />} />
+      <Route path="reset-password" element={<ResetPassword />} />
       <Route path="/" element={<POSLayout />}>
         <Route path="/dashboard" element={<h1>Dashboard</h1>} />
         <Route path="/products" element={<h1>Products</h1>} />

@@ -1,6 +1,5 @@
 import { Mail } from "lucide-react";
 import logo from "../../asset/images/logo.png";
-// import background from "../../asset/images/background.png";
 
 export default function LoginBanner() {
   const supportEmail =
@@ -60,11 +59,6 @@ export default function LoginBanner() {
             xl:max-w-[610px]
           "
         />
-
-        {/* Title */}
-        {/* <h1 className="text-[clamp(38px,4.2vw,68px)] font-bold leading-tight tracking-tight">
-          Login : <span className="italic text-cyan-400">PTC</span>
-        </h1> */}
 
         {/* Divider */}
         <div

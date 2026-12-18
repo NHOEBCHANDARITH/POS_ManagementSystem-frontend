@@ -35,14 +35,15 @@ function VerifyOTP() {
   const handleOTPChange = (event, index) => {
     const value = event.target.value.replace(/\D/g, "").slice(-1);
 
-    const newOtp = [...otp];
-    newOtp[index] = value;
+    setOtp((previousOtp) => {
+      const newOtp = [...previousOtp];
+      newOtp[index] = value;
+      return newOtp;
+    });
 
-    setOtp(newOtp);
     setMessage("");
     setMessageType("");
 
-    // Auto focus next input
     if (value && index < 5) {
       inputRefs.current[index + 1]?.focus();
     }
@@ -104,7 +105,7 @@ function VerifyOTP() {
     if (timeLeft > 0) return;
 
     // TODO: Connect Laravel resend OTP API
-    setOtp("");
+    setOtp(Array(6).fill(""));
     setTimeLeft(RESEND_SECONDS);
     setMessage("Demo timer restarted. Resend API is not connected.");
     setMessageType("info");
@@ -123,22 +124,24 @@ function VerifyOTP() {
   return (
     <main
       className="
-        flex min-h-dvh w-full items-center justify-center
-        bg-[#edf3fc] px-4 py-8 font-sans
-        sm:px-6 sm:py-10
-        dark:bg-slate-900
-      "
+    flex min-h-dvh w-full items-center justify-center
+    bg-[#edf3fc] px-4 py-5 font-sans
+    sm:px-6 sm:py-6
+    dark:bg-slate-900
+  "
     >
-      <div className="w-full max-width: 480px;">
+      <div className="w-full max-w-120">
         {/* OTP Card */}
         <section
           className="
-            w-full rounded-3xl border border-slate-200
-            bg-white p-6
-            shadow-[0_12px_45px_rgba(30,64,175,0.10)]
-            sm:p-8 lg:p-10
-            dark:border-slate-700 dark:bg-slate-800
-          "
+    w-full rounded-3xl
+    border border-slate-200 bg-white
+    p-4 sm:p-8
+    shadow-[0_12px_45px_rgba(30,64,175,0.10)]
+    transition-colors duration-300
+    dark:border-slate-700
+    dark:bg-slate-800
+  "
         >
           {/* Header */}
           <header className="mb-6 text-center">
@@ -220,7 +223,7 @@ function VerifyOTP() {
                 One-Time Password (OTP)
               </p>
 
-              <div className="grid grid-cols-6 gap-2 sm:gap-3">
+              <div className="grid grid-cols-6 gap-1.5 sm:gap-3">
                 {otp.map((digit, index) => (
                   <input
                     key={index}
@@ -229,8 +232,9 @@ function VerifyOTP() {
                     }}
                     type="text"
                     inputMode="numeric"
-                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    pattern="[0-9]*"
                     maxLength={1}
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
                     value={digit}
                     onChange={(event) => handleOTPChange(event, index)}
                     onKeyDown={(event) => handleKeyDown(event, index)}
@@ -238,22 +242,18 @@ function VerifyOTP() {
                     onFocus={(event) => event.target.select()}
                     aria-label={`OTP digit ${index + 1}`}
                     className={`
-                    h-12 w-full min-w-0
-                    rounded-xl border
-                    text-center text-xl font-bold
-                    outline-none transition-all
-                    sm:h-15 sm:text-2xl
-
-                    focus:border-blue-500
-                    focus:ring-4
-                    focus:ring-blue-500/10
-
-                    ${
-                      digit
-                        ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"
-                        : "border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
-                    }
-                `}
+        h-12 w-full min-w-0 rounded-xl border
+        text-center text-xl font-semibold
+        outline-none transition-all duration-200
+        sm:h-14 sm:text-2xl
+        focus:border-blue-600
+        focus:ring-4 focus:ring-blue-500/10
+        ${
+          digit
+            ? "border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400"
+            : "border-slate-300 bg-slate-50 text-slate-800 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+        }
+      `}
                   />
                 ))}
               </div>
@@ -341,17 +341,17 @@ function VerifyOTP() {
             <button
               type="submit"
               className="
-                flex h-12 w-full items-center
-                justify-center gap-2 rounded-xl
-                bg-linear-to-r from-[#2563eb] to-[#1d4ed8]
-                px-4 text-base font-semibold text-white
-                shadow-md shadow-blue-600/20
-                transition-all duration-200
-                hover:from-blue-700 hover:to-blue-800
-                active:scale-[0.98]
-                focus-visible:ring-4 focus-visible:ring-blue-200
-                sm:h-13
-              "
+  flex h-12 w-full items-center justify-center gap-2
+  rounded-xl bg-[#2563EB]
+  px-4 text-base font-semibold text-white
+  shadow-sm
+  cursor-pointer
+  transition-all duration-200
+  hover:bg-[#1D4ED8]
+  active:scale-[0.98]
+  focus-visible:ring-4 focus-visible:ring-blue-500/20
+  sm:h-14
+"
             >
               Verify Code
               <ArrowRight size={19} />
