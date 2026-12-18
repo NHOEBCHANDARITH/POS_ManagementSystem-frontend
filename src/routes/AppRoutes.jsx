@@ -14,6 +14,7 @@ import PaymentReceipt from "../pages/POS/PaymentReceipt";
 import SalesHistory from "../pages/Sales/SalesHistory";
 import SalesReport from "../pages/Sales/SalesReport";
 import usePOS from "../hooks/usePOS";
+import Product from "../pages/Products/product";
 function AppRoutes() {
   const navigate = useNavigate();
   const {
@@ -47,7 +48,7 @@ function AppRoutes() {
       <Route path="/" element={<POSLayout cartCount={cartCount} />}>
         <Route index element={<Navigate to="/checkout" replace />} />
         <Route path="dashboard" element={<h1>Dashboard</h1>} />
-        <Route path="products" element={<h1>Products</h1>} />
+        <Route path="/products" element={<Product />} />
         <Route path="categories" element={<h1>Categories</h1>} />
         <Route path="inventory" element={<h1>Inventory</h1>} />
         <Route path="checkout" element={<POSCheckout cart={cart} addToCart={addToCart} />} />
@@ -92,9 +93,7 @@ function AppRoutes() {
           path="sales"
           element={<SalesHistory transactions={transactions} onRefund={onRefund} />}
         />
-
         <Route path="reports" element={<SalesReport transactions={transactions} />} />
-
         <Route path="users" element={<h1>Users</h1>} />
         <Route path="logs" element={<h1>Activity Logs</h1>} />
         <Route path="settings" element={<h1>Settings</h1>} />
