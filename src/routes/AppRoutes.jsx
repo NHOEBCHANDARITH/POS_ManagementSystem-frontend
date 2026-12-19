@@ -15,6 +15,7 @@ import SalesHistory from "../pages/Sales/SalesHistory";
 import SalesReport from "../pages/Sales/SalesReport";
 import usePOS from "../hooks/usePOS";
 import Product from "../pages/Products/product";
+import UsersRolesPage from "../pages/Users/UsersRolesPage";
 function AppRoutes() {
   const navigate = useNavigate();
   const {
@@ -94,7 +95,7 @@ function AppRoutes() {
           element={<SalesHistory transactions={transactions} onRefund={onRefund} />}
         />
         <Route path="reports" element={<SalesReport transactions={transactions} />} />
-        <Route path="users" element={<h1>Users</h1>} />
+        <Route path="/users" element={<UsersRolesPage />} />
         <Route path="logs" element={<h1>Activity Logs</h1>} />
         <Route path="settings" element={<h1>Settings</h1>} />
       </Route>
