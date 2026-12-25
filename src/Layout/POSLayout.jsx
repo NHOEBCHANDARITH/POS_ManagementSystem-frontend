@@ -32,12 +32,7 @@ function getInitialTheme() {
   }
 }
 
-export default function POSLayout({
-  user,
-  onLogout,
-  onProfile,
-  onNotifications,
-}) {
+export default function POSLayout({ user, onLogout, onProfile, onNotifications }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
@@ -73,7 +68,38 @@ export default function POSLayout({
   function toggleTheme() {
     setTheme((previous) => (previous === "dark" ? "light" : "dark"));
   }
+  // logout
+  // Handle Logout
+  async function handleLogout() {
+    try {
+      // Call logout function from parent if available
+      if (typeof onLogout === "function") {
+        const success = await onLogout();
 
+        if (success === false) {
+          return false;
+        }
+      }
+
+      // Remove authentication data
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+
+      // Close mobile sidebar
+      setMobileOpen(false);
+
+      // Redirect to login
+      navigate("/auth/login", { replace: true });
+
+      return true;
+    } catch (error) {
+      console.error("Logout failed:", error);
+      return false;
+    }
+  }
   // Close mobile sidebar with Escape key
   useEffect(() => {
     function handleKeyDown(event) {
@@ -96,7 +122,7 @@ export default function POSLayout({
     if (!query) return false;
 
     const result = Object.entries(pageTitles).find(([, name]) =>
-      name.toLowerCase().includes(query),
+      name.toLowerCase().includes(query)
     );
 
     if (result) {
@@ -123,7 +149,7 @@ export default function POSLayout({
         setMobileOpen={setMobileOpen}
         displayName={displayName}
         roleLabel={roleLabel}
-        onLogout={onLogout}
+        onLogout={handleLogout}
       />
 
       <div

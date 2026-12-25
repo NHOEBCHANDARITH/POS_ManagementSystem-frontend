@@ -16,6 +16,8 @@ import SalesReport from "../pages/Sales/SalesReport";
 import usePOS from "../hooks/usePOS";
 import Product from "../pages/Products/product";
 import UsersRolesPage from "../pages/Users/UsersRolesPage";
+import Dashboard from "../pages/Dashboard/Dashboard";
+
 function AppRoutes() {
   const navigate = useNavigate();
   const {
@@ -38,6 +40,23 @@ function AppRoutes() {
     newSale();
     navigate("/checkout");
   };
+  // Handle Logout
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+
+      navigate("/login", { replace: true });
+
+      return true;
+    } catch (error) {
+      console.error("Logout failed:", error);
+      return false;
+    }
+  };
   return (
     <Routes>
       <Route path="/register" element={<Register />} />
@@ -46,9 +65,9 @@ function AppRoutes() {
       <Route path="verify-otp" element={<VerifyOTP />} />
       <Route path="reset-password" element={<ResetPassword />} />
       <Route path="reset-success" element={<ResetSuccess />} />
-      <Route path="/" element={<POSLayout cartCount={cartCount} />}>
+      <Route path="/" element={<POSLayout cartCount={cartCount} onLogout={handleLogout} />}>
         <Route index element={<Navigate to="/checkout" replace />} />
-        <Route path="dashboard" element={<h1>Dashboard</h1>} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/products" element={<Product />} />
         <Route path="categories" element={<h1>Categories</h1>} />
         <Route path="inventory" element={<h1>Inventory</h1>} />

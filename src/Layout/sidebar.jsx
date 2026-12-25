@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-
+import Swal from "sweetalert2";
 import {
   LayoutDashboard,
   Package,
@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { name: "Dashboard", path: "/", icon: LayoutDashboard },
+  { name: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { name: "Products", path: "/products", icon: Package },
   { name: "Categories", path: "/categories", icon: Layers },
   { name: "Inventory", path: "/inventory", icon: Warehouse },
@@ -43,6 +43,82 @@ export default function Sidebar({
 
   const initial = displayName.charAt(0).toUpperCase();
   const labelClass = collapsed ? "lg:hidden" : "";
+  const handleLogout = async () => {
+    if (typeof onLogout !== "function") return;
+
+    const isDark = document.documentElement.classList.contains("dark");
+
+    const result = await Swal.fire({
+      title: "Confirm Logout",
+      text: "Are you sure you want to log out of your account?",
+      icon: "warning",
+      iconColor: "#ef4444",
+
+      background: isDark ? "#1e293b" : "#ffffff",
+      color: isDark ? "#f1f5f9" : "#0f172a",
+
+      showCancelButton: true,
+      confirmButtonText: "Yes, Logout",
+      cancelButtonText: "Cancel",
+
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#64748b",
+
+      reverseButtons: true,
+      focusCancel: true,
+
+      width: 420,
+      padding: "24px",
+
+      customClass: {
+        popup: "rounded-2xl",
+        confirmButton: "rounded-lg",
+        cancelButton: "rounded-lg",
+      },
+
+      showLoaderOnConfirm: true,
+
+      allowOutsideClick: () => !Swal.isLoading(),
+      allowEscapeKey: () => !Swal.isLoading(),
+
+      preConfirm: async () => {
+        try {
+          const success = await onLogout();
+
+          if (success === false) {
+            Swal.showValidationMessage("Logout failed. Please try again.");
+            return false;
+          }
+
+          return true;
+        } catch {
+          Swal.showValidationMessage("Logout failed. Please try again.");
+
+          return false;
+        }
+      },
+    });
+
+    // Success Alert
+    if (result.isConfirmed) {
+      await Swal.fire({
+        icon: "success",
+        title: "Logout Successful",
+        text: "You have been logged out successfully.",
+
+        background: isDark ? "#1e293b" : "#ffffff",
+        color: isDark ? "#f1f5f9" : "#0f172a",
+
+        showConfirmButton: false,
+        timer: 1500,
+        timerProgressBar: true,
+
+        customClass: {
+          popup: "rounded-2xl",
+        },
+      });
+    }
+  };
 
   return (
     <>
@@ -189,9 +265,7 @@ export default function Sidebar({
           >
             <ChevronLeft
               size={20}
-              className={`transition-transform duration-300 ${
-                collapsed ? "rotate-180" : ""
-              }`}
+              className={`transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`}
             />
           </button>
         </div>
@@ -229,8 +303,7 @@ export default function Sidebar({
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) => {
                   const active =
-                    isActive ||
-                    (item.path === "/" && location.pathname === "/dashboard");
+                    isActive || (item.path === "/" && location.pathname === "/dashboard");
 
                   return `
                     group relative flex min-h-11
@@ -271,9 +344,7 @@ export default function Sidebar({
               >
                 <Icon size={20} strokeWidth={1.8} className="shrink-0" />
 
-                <span className={`min-w-0 flex-1 truncate ${labelClass}`}>
-                  {item.name}
-                </span>
+                <span className={`min-w-0 flex-1 truncate ${labelClass}`}>{item.name}</span>
               </NavLink>
             );
           })}
@@ -336,33 +407,33 @@ export default function Sidebar({
           {/* Logout */}
           <button
             type="button"
-            onClick={onLogout}
+            onClick={handleLogout}
             disabled={!onLogout}
             title="Logout"
             aria-label="Logout"
             className={`
-              flex min-h-11 w-full
-              items-center gap-3
-              rounded-xl px-3 py-2.5
-              text-sm font-medium
+    flex min-h-11 w-full
+    items-center gap-3
+    rounded-xl px-3 py-2.5
+    text-sm font-medium
 
-              text-red-600
-              transition-all duration-200
-              enabled:hover:bg-red-50
-              enabled:hover:text-red-700
-              enabled:active:scale-[0.98]
+    text-red-600
+    transition-all duration-200
+    enabled:hover:bg-red-50
+    enabled:hover:text-red-700
+    enabled:active:scale-[0.98]
 
-              dark:text-red-400
-              dark:enabled:hover:bg-red-500/10
-              dark:enabled:hover:text-red-300
+    dark:text-red-400
+    dark:enabled:hover:bg-red-500/10
+    dark:enabled:hover:text-red-300
 
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-              focus-visible:outline-2
-              focus-visible:outline-red-500
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+    focus-visible:outline-2
+    focus-visible:outline-red-500
 
-              ${collapsed ? "lg:justify-center lg:px-0" : ""}
-            `}
+    ${collapsed ? "lg:justify-center lg:px-0" : ""}
+  `}
           >
             <LogOut size={20} className="shrink-0" />
 
