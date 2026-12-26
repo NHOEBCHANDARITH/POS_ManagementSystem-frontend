@@ -3,7 +3,7 @@ import InsertGmailStep from "../../components/Auth/InsertGmailStep";
 import InsertOtpStep from "../../components/Auth/InsertGmailStep";
 import InsertNewPasswordStep from "../../components/Auth/InsertOtpStep";
 
-function ForgotPasswordPage() {
+function  ForgotPasswordPage() {
   const {
     step,
     email,

@@ -1,25 +1,217 @@
-import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import {
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+
+// Custom Hook
+import usePOS from "../hooks/usePOS";
+
+// Layout
 import POSLayout from "../Layout/POSLayout";
 
-const POSRoutes = () => {
+// Dashboard
+import Dashboard from "../pages/Dashboard/Dashboard";
+
+// Product Management
+import Product from "../pages/Products/product";
+import CategoriesPage from "../pages/Categories/CategoriesPage";
+import InventoryPage from "../pages/Inventory/InventoryPage";
+
+// POS Checkout
+import POSCheckout from "../pages/POS/POSCheckout";
+import ProductDetailsPage from "../pages/POS/ProductDetailsPage";
+import ShoppingCart from "../pages/POS/ShoppingCart";
+import DiscountTax from "../pages/POS/DiscountTax";
+import PaymentReceipt from "../pages/POS/PaymentReceipt";
+
+// Sales
+import SalesHistory from "../pages/Sales/SalesHistory";
+import SalesReport from "../pages/Sales/SalesReport";
+
+// System Management
+import UsersRolesPage from "../pages/Users/UsersRolesPage";
+import SettingsPage from "../pages/Settings/SettingsPage";
+import ActivityLogsPage from "../pages/ActivityLogs/ActivityLogsPage";
+
+export default function POSRoutes() {
+  const navigate = useNavigate();
+
+  // POS Hook
+  const {
+    cart,
+    cartCount,
+    totals,
+    adjustments,
+    setAdjustments,
+    transactions,
+    receipt,
+    addToCart,
+    updateQuantity,
+    removeItem,
+    completeSale,
+    newSale,
+    onRefund,
+  } = usePOS();
+
+  // Handle New Sale
+  const handleNewSale = () => {
+    newSale();
+    navigate("/checkout");
+  };
+
+  // Handle Logout
+  const handleLogout = async () => {
+    try {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+
+      sessionStorage.removeItem("token");
+      sessionStorage.removeItem("user");
+
+      navigate("/auth/login", { replace: true });
+
+      return true;
+    } catch (error) {
+      console.error("Logout failed:", error);
+      return false;
+    }
+  };
+
   return (
     <Routes>
-      <Route element={<POSLayout />}>
-        <Route index element={<Navigate to="dashboard" replace />} />
-        <Route path="dashboard" element={<h1>Dashboard</h1>} />
-        <Route path="products" element={<h1>Products</h1>} />
-        <Route path="categories" element={<h1>Categories</h1>} />
-        <Route path="inventory" element={<h1>Inventory</h1>} />
-        <Route path="checkout" element={<h1>POS Checkout</h1>} />
-        <Route path="sales" element={<h1>Sales History</h1>} />
-        <Route path="reports" element={<h1>Sales Report</h1>} />
-        <Route path="users" element={<h1>Users & Roles</h1>} />
-        <Route path="logs" element={<h1>Activity Logs</h1>} />
-        <Route path="settings" element={<h1>Settings</h1>} />
+      {/* POS Layout */}
+      <Route
+        element={
+          <POSLayout
+            cartCount={cartCount}
+            onLogout={handleLogout}
+          />
+        }
+      >
+        {/* Default Page */}
+        <Route
+          index
+          element={<Navigate to="/checkout" replace />}
+        />
+
+        {/* Dashboard */}
+        <Route path="dashboard" element={<Dashboard />} />
+
+        {/* Products */}
+        <Route path="products" element={<Product />} />
+
+        {/* Categories */}
+        <Route path="categories" element={<CategoriesPage />} />
+
+        {/* Inventory */}
+        <Route path="inventory" element={<InventoryPage />} />
+
+        {/* POS Checkout */}
+        <Route
+          path="checkout"
+          element={
+            <POSCheckout
+              cart={cart}
+              addToCart={addToCart}
+            />
+          }
+        />
+
+        {/* Product Details */}
+        <Route
+          path="products/:id"
+          element={
+            <ProductDetailsPage
+              addToCart={addToCart}
+            />
+          }
+        />
+
+        {/* Shopping Cart */}
+        <Route
+          path="cart"
+          element={
+            <ShoppingCart
+              cart={cart}
+              totals={totals}
+              updateQuantity={updateQuantity}
+              removeItem={removeItem}
+            />
+          }
+        />
+
+        {/* Discount & Tax */}
+        <Route
+          path="discount-tax"
+          element={
+            <DiscountTax
+              cart={cart}
+              totals={totals}
+              adjustments={adjustments}
+              setAdjustments={setAdjustments}
+            />
+          }
+        />
+
+        {/* Payment */}
+        <Route
+          path="payment"
+          element={
+            <PaymentReceipt
+              cart={cart}
+              totals={totals}
+              receipt={receipt}
+              completeSale={completeSale}
+              newSale={handleNewSale}
+            />
+          }
+        />
+
+        {/* Sales History */}
+        <Route
+          path="sales"
+          element={
+            <SalesHistory
+              transactions={transactions}
+              onRefund={onRefund}
+            />
+          }
+        />
+
+        {/* Sales Report */}
+        <Route
+          path="reports"
+          element={
+            <SalesReport transactions={transactions} />
+          }
+        />
+
+        {/* Users & Roles */}
+        <Route path="users" element={<UsersRolesPage />} />
+
+        {/* Activity Logs */}
+        <Route
+          path="activity-logs"
+          element={<ActivityLogsPage />}
+        />
+
+        {/* Support existing Sidebar URL */}
+        <Route
+          path="logs"
+          element={<Navigate to="/activity-logs" replace />}
+        />
+
+        {/* Settings */}
+        <Route path="settings" element={<SettingsPage />} />
+
+        {/* Page Not Found */}
+        <Route
+          path="*"
+          element={<h1>404 - Page Not Found</h1>}
+        />
       </Route>
     </Routes>
   );
-};
-
-export default POSRoutes;
+}
