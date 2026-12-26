@@ -19,6 +19,7 @@ import UsersRolesPage from "../pages/Users/UsersRolesPage";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import CategoriesPage from "../pages/Categories/CategoriesPage";
 import SettingsPage from "../pages/Settings/SettingsPage";
+import ActivityLogsPage from "../pages/ActivityLogs/ActivityLogsPage";
 function AppRoutes() {
   const navigate = useNavigate();
   const {
@@ -116,8 +117,8 @@ function AppRoutes() {
         />
         <Route path="reports" element={<SalesReport transactions={transactions} />} />
         <Route path="/users" element={<UsersRolesPage />} />
-        <Route path="logs" element={<h1>Activity Logs</h1>} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/activity-logs" element={<ActivityLogsPage />} />
       </Route>
     </Routes>
   );

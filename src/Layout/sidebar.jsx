@@ -26,7 +26,7 @@ const menuItems = [
   { name: "Sales History", path: "/sales", icon: Receipt },
   { name: "Sales Report", path: "/reports", icon: ChartColumn },
   { name: "Users & Roles", path: "/users", icon: Users },
-  { name: "Activity Logs", path: "/logs", icon: Activity },
+  { name: "Activity Logs", path: "/activity-logs", icon: Activity },
   { name: "Settings", path: "/settings", icon: Settings },
 ];
 
@@ -152,11 +152,10 @@ export default function Sidebar({
     max-w-[85vw]
     ${collapsed ? "lg:w-20" : "lg:w-64"}
 
-    ${
-      mobileOpen
-        ? "visible translate-x-0"
-        : "invisible -translate-x-full lg:visible lg:translate-x-0"
-    }
+    ${mobileOpen
+            ? "visible translate-x-0"
+            : "invisible -translate-x-full lg:visible lg:translate-x-0"
+          }
   `}
       >
         {/* Logo / Brand */}
@@ -318,9 +317,8 @@ export default function Sidebar({
 
                     ${collapsed ? "lg:justify-center lg:px-0" : ""}
 
-                    ${
-                      active
-                        ? `
+                    ${active
+                      ? `
                           bg-blue-50 text-[#2563EB]
                           font-semibold
                           hover:bg-blue-100
@@ -329,7 +327,7 @@ export default function Sidebar({
                           dark:text-white
                           dark:hover:bg-blue-700
                         `
-                        : `
+                      : `
                           text-slate-600
                           hover:bg-slate-100
                           hover:text-blue-600
