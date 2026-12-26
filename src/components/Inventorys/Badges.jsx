@@ -1,15 +1,22 @@
-import { STATUS } from "../data/inventory";
-
+import { STATUS } from "../../data/inventory";
 export function StatusBadge({ status }) {
-  const s = STATUS[status];
+  const item = STATUS[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-0.5 text-xs font-medium ${s.pill}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
-      {s.label}
+    <span
+      className={
+        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap " +
+        item.pill
+      }
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {item.label}
     </span>
   );
 }
-
 export function CategoryBadge({ category }) {
-  return <span className="inline-block rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">{category}</span>;
+  return (
+    <span className="text-sm text-slate-600 dark:text-slate-300">
+      {category}
+    </span>
+  );
 }

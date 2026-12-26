@@ -1,118 +1,193 @@
-import { useEffect, useRef, useState } from "react";
-import { MOVEMENT_TYPES } from "../data/inventory";
+import { useState } from "react";
+import { ImagePlus, ArrowRight } from "lucide-react";
+import { field, button, primary } from "../../data/catalog";
+import { MOVEMENT_TYPES, muted } from "../../data/inventory";
+import { nextStock } from "../../hooks/useInventory";
+import Modal from "./Modal";
 
-const field =
-  "h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20";
-const label = "mb-1 block text-xs font-medium text-slate-600";
-
-export default function StockForm({ products, onSubmit }) {
-  const [productId, setProductId] = useState(products[0]?.id ?? "");
-  const [type, setType] = useState("in");
+async function resize(file) {
+  if (
+    !["image/png", "image/webp", "image/jpeg"].includes(file.type) ||
+    file.size > 5242880
+  )
+    throw Error();
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas
+      .getContext("2d")
+      .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/webp", 0.84);
+  } finally {
+    bitmap.close();
+  }
+}
+export default function StockForm({ products, product, onClose, commit }) {
+  const [p, setProduct] = useState(product);
+  const [mode, setMode] = useState("in");
   const [qty, setQty] = useState("");
-  const [note, setNote] = useState("");
-  const [image, setImage] = useState(null); // object URL
-  const [fileName, setFileName] = useState("");
-  const [feedback, setFeedback] = useState(null);
-  const fileRef = useRef(null);
-
-  // Keep a valid selection if the selected product gets deleted.
-  useEffect(() => {
-    if (!products.some((p) => p.id === Number(productId))) setProductId(products[0]?.id ?? "");
-  }, [products, productId]);
-
-  useEffect(() => () => image && URL.revokeObjectURL(image), [image]);
-
-  const pickFile = (e) => {
-    const file = e.target.files?.[0];
+  const [image, setImage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const after = nextStock(p.stock, mode, Number(qty));
+  async function upload(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
     if (!file) return;
-    setImage(URL.createObjectURL(file));
-    setFileName(file.name);
-  };
-
-  const submit = (e) => {
-    e.preventDefault();
-    const res = onSubmit({ productId, type, qty: qty === "" ? NaN : Number(qty), image });
-    setFeedback(res);
-    if (res.ok) {
-      setQty("");
-      setNote("");
-      setImage(null);
-      setFileName("");
-      if (fileRef.current) fileRef.current.value = "";
+    setBusy(true);
+    setError("");
+    setImage("");
+    try {
+      setImage(await resize(file));
+    } catch {
+      setError("Choose a valid JPG, PNG or WEBP file up to 5 MB.");
+    } finally {
+      setBusy(false);
     }
-  };
-
+  }
+  function save(e) {
+    e.preventDefault();
+    if (busy || qty === "") return;
+    const msg = commit(p, mode, {
+      qty: Number(qty),
+      note: e.currentTarget.elements.note.value.trim(),
+      image,
+    });
+    if (msg) setError(msg);
+    else onClose();
+  }
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-      <h2 className="text-lg font-semibold">Stock In / Stock Out &amp; Adjustment</h2>
-      <p className="text-xs text-slate-500">Record supplier deliveries, counter stock-outs, or manual inventory count adjustments</p>
-
-      <form onSubmit={submit} noValidate className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_88px_minmax(0,1.3fr)_auto_auto] lg:items-end">
-        <div className="col-span-2 lg:col-span-1">
-          <label htmlFor="product" className={label}>Product / SKU</label>
-          <select id="product" value={productId} onChange={(e) => setProductId(e.target.value)} className={field}>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
+    <Modal title="Update stock" onClose={onClose}>
+      <form onSubmit={save} className="space-y-4 text-sm font-medium">
+        <label className="block">
+          Product / SKU
+          <select
+            disabled={busy}
+            className={field + " mt-1"}
+            value={p.id}
+            onChange={(e) => {
+              setProduct(
+                products.find((row) => String(row.id) === e.target.value),
+              );
+              setImage("");
+              setQty("");
+              setError("");
+            }}
+          >
+            {products.map((row) => (
+              <option value={row.id} key={row.id}>
+                {row.name} · {row.sku}
+              </option>
             ))}
           </select>
+        </label>
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+          {Object.entries(MOVEMENT_TYPES).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={key === mode}
+              className={
+                "rounded-lg py-2 text-xs font-semibold sm:text-sm " +
+                (key === mode
+                  ? "bg-white text-blue-700 shadow-sm dark:bg-slate-700 dark:text-blue-300"
+                  : muted)
+              }
+              onClick={() => {
+                setMode(key);
+                setError("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="type" className={label}>Movement Type</label>
-          <select id="type" value={type} onChange={(e) => setType(e.target.value)} className={field}>
-            {MOVEMENT_TYPES.map((t) => (
-              <option key={t.key} value={t.key}>{t.label}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="col-span-1">
-          <label htmlFor="qty" className={label}>Qty</label>
-          <input id="qty" type="number" min="0" step="1" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" className={field} />
-        </div>
-
-        <div className="col-span-2 sm:col-span-1">
-          <label htmlFor="note" className={label}>Note</label>
-          <input id="note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Restock / Audit" className={field} />
-        </div>
-
-        <div className="col-span-2 sm:col-span-1">
-          <span className={label}>Product Image</span>
-          <div className="flex items-center gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
-              {image ? (
-                <img src={image} alt="" className="h-full w-full object-cover" />
-              ) : (
-                <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="3" y="3.5" width="14" height="13" rx="2" />
-                  <circle cx="7.5" cy="8" r="1.2" />
-                  <path d="m3.5 14 4-3.5 3 2.5 2.5-2 3.5 3" />
-                </svg>
-              )}
-            </span>
-            <input ref={fileRef} id="image" type="file" accept="image/*" onChange={pickFile} className="sr-only" />
-            <label htmlFor="image" className="inline-flex h-10 min-w-0 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium hover:bg-slate-50 focus-within:ring-2 focus-within:ring-brand/30">
-              <span className="truncate">{fileName || "Choose File"}</span>
-            </label>
+        <div className="grid grid-cols-2 items-end gap-3">
+          <label>
+            {mode === "adjust" ? "Counted stock" : "Quantity"}
+            <input
+              type="number"
+              required
+              min={mode === "adjust" ? 0 : 1}
+              step="1"
+              value={qty}
+              onChange={(e) => {
+                setQty(e.target.value);
+                setError("");
+              }}
+              placeholder="0"
+              className={field + " mt-1"}
+            />
+          </label>
+          <div>
+            <p className={"mb-1 text-xs " + muted}>Before / After</p>
+            <div className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-50 text-blue-800">
+              {p.stock}
+              <ArrowRight size={16} />
+              <b className={after < 0 ? "text-red-600" : ""}>
+                {qty === "" ? "—" : after}
+              </b>
+            </div>
           </div>
         </div>
-
-        <button
-          type="submit"
-          className="col-span-2 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-5 text-sm font-semibold text-white transition hover:bg-brand-dark focus:outline-none focus:ring-2 focus:ring-brand/40 sm:col-span-1"
-        >
-          <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M6 3 3 6l3 3M3 6h11M14 17l3-3-3-3M17 14H6" />
-          </svg>
-          Update Stock
-        </button>
+        <label className="block">
+          Note
+          <input
+            name="note"
+            key={p.id}
+            maxLength={180}
+            className={field + " mt-1"}
+            placeholder="Supplier delivery, stock count…"
+          />
+        </label>
+        <div className="flex items-center gap-3">
+          <label
+            className={
+              button + " cursor-pointer gap-2 px-3 focus-within:ring-2"
+            }
+          >
+            <ImagePlus size={16} />
+            {busy ? "Processing…" : "Product image"}
+            <input
+              type="file"
+              disabled={busy}
+              className="sr-only"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={upload}
+            />
+          </label>
+          {image ? (
+            <>
+              <img
+                className="size-10 object-contain"
+                alt="New product"
+                src={image}
+              />
+              <button type="button" onClick={() => setImage("")}>
+                Undo
+              </button>
+            </>
+          ) : (
+            <small className={muted}>Optional · 5 MB max</small>
+          )}
+        </div>
+        {error && (
+          <p role="alert" className="text-rose-600">
+            {error}
+          </p>
+        )}
+        <footer className="flex justify-end gap-3">
+          <button type="button" className={button + " px-4"} onClick={onClose}>
+            Cancel
+          </button>
+          <button disabled={busy} className={primary}>
+            Save movement
+          </button>
+        </footer>
       </form>
-
-      {feedback && (
-        <p role="status" className={`mt-3 text-xs font-medium ${feedback.ok ? "text-emerald-700" : "text-red-600"}`}>
-          {feedback.message}
-        </p>
-      )}
-    </section>
+    </Modal>
   );
 }

@@ -1,9 +1,15 @@
-export default function StatCard({ label, value, hint, valueClassName = "", hintClassName = "text-slate-500" }) {
+import { panel } from "../../data/catalog";
+import { muted } from "../../data/inventory";
+export default function StatCard({ label, value, icon: Icon, color }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-xs font-medium text-slate-500">{label}</p>
-      <p className={`mt-1 text-3xl font-semibold tracking-tight ${valueClassName}`}>{value}</p>
-      <p className={`mt-1 text-xs ${hintClassName}`}>{hint}</p>
+    <div className={panel + " flex flex-wrap items-center gap-3 p-4 sm:p-5"}>
+      <span className={"grid size-11 place-items-center rounded-xl " + color}>
+        <Icon size={23} />
+      </span>
+      <div>
+        <p className={"text-sm " + muted}>{label}</p>
+        <strong className="text-2xl sm:text-3xl">{value}</strong>
+      </div>
     </div>
   );
 }

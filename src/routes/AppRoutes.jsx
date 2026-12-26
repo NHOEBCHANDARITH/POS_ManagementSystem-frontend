@@ -18,6 +18,7 @@ import Product from "../pages/Products/product";
 import UsersRolesPage from "../pages/Users/UsersRolesPage";
 import Dashboard from "../pages/Dashboard/Dashboard";
 import CategoriesPage from "../pages/Categories/CategoriesPage";
+import InventoryPage from "../pages/Inventory/InventoryPage";
 import SettingsPage from "../pages/Settings/SettingsPage";
 import ActivityLogsPage from "../pages/ActivityLogs/ActivityLogsPage";
 function AppRoutes() {
@@ -72,7 +73,7 @@ function AppRoutes() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/products" element={<Product />} />
         <Route path="/categories" element={<CategoriesPage />} />
-        <Route path="inventory" element={<h1>Inventory</h1>} />
+        <Route path="/inventory" element={<InventoryPage />} />
         <Route path="checkout" element={<POSCheckout cart={cart} addToCart={addToCart} />} />
         <Route path="products/:id" element={<ProductDetailsPage addToCart={addToCart} />} />
         <Route

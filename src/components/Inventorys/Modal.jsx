@@ -1,22 +1,26 @@
-import { useEffect } from "react";
-
-export default function Modal({ title, subtitle, onClose, children }) {
+import { useEffect, useRef } from "react";
+import { X } from "lucide-react";
+export default function Modal({ title, onClose, children }) {
+  const ref = useRef(null);
   useEffect(() => {
-    const onKey = (e) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+    const node = ref.current;
+    node.showModal();
+    return () => node.close();
+  }, []);
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 sm:items-center sm:p-4"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    <dialog
+      aria-label={title}
+      ref={ref}
+      onCancel={onClose}
+      className="m-auto max-h-[92dvh] w-[min(94vw,520px)] rounded-2xl bg-white p-5 text-slate-900 shadow-2xl backdrop:bg-slate-950/40 backdrop:backdrop-blur-sm sm:p-6 dark:bg-slate-800 dark:text-white"
     >
-      <div role="dialog" aria-modal="true" aria-label={title} className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl">
-        <h3 className="text-base font-semibold">{title}</h3>
-        {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
-        <div className="mt-4">{children}</div>
-      </div>
-    </div>
+      <header className="mb-5 flex items-center justify-between border-b border-slate-200 pb-4 dark:border-slate-700">
+        <h2 className="text-xl font-bold">{title}</h2>
+        <button type="button" aria-label="Close" onClick={onClose}>
+          <X size={20} />
+        </button>
+      </header>
+      {children}
+    </dialog>
   );
 }

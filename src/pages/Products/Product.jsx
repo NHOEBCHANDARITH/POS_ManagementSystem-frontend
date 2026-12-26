@@ -28,7 +28,7 @@ import {
   field,
   primary,
   button,
-} from "../Catelog/catalog";
+} from "../../data/catalog";
 
 const levels = ["In stock", "Low stock", "Out of stock"];
 const badges = [

@@ -33,7 +33,7 @@ import {
   field,
   primary,
   button,
-} from "../Catelog/catalog";
+} from "../../data/catalog";
 
 const icons = [
   Keyboard,
