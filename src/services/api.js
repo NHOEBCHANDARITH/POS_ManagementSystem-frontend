@@ -1,25 +1,48 @@
 import axios from "axios";
+import { getAccessToken } from "./authService";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "/api",
+  baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api",
+
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
     "X-Requested-With": "XMLHttpRequest",
   },
+
+  timeout: 15000,
 });
 
-api.interceptors.request.use((config) => {
-  const token =
-    window.sessionStorage.getItem("auth_token") ||
-    window.localStorage.getItem("auth_token") ||
-    window.localStorage.getItem("token");
+// Request Interceptor
+api.interceptors.request.use(
+  (config) => {
+    const token = getAccessToken();
 
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
+
+    return config;
+  },
+
+  (error) => Promise.reject(error)
+);
+
+// Response Interceptor
+api.interceptors.response.use(
+  (response) => response,
+
+  (error) => {
+    if (error.response?.status === 401) {
+      console.error("Unauthorized. Please login again.");
+    }
+
+    if (error.response?.status === 403) {
+      console.error("Permission denied.");
+    }
+
+    return Promise.reject(error);
   }
-
-  return config;
-});
+);
 
 export default api;

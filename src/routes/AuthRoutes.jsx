@@ -2,7 +2,6 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 // Auth Pages
 import Loginpage from "../pages/Auth/Loginpage";
-import Register from "../pages/Auth/Register";
 import ForgotPasswordPage from "../pages/Auth/ForgotPasswordPage";
 import VerifyOTP from "../pages/Auth/VerifyOTP";
 import ResetSuccess from "../pages/Auth/ResetSuccess";
@@ -16,9 +15,6 @@ export default function AuthRoutes() {
 
       {/* Login */}
       <Route path="login" element={<Loginpage />} />
-
-      {/* Register */}
-      <Route path="register" element={<Register />} />
 
       {/* Forgot Password */}
       <Route

@@ -4,7 +4,9 @@ import {
   Navigate,
   useNavigate,
 } from "react-router-dom";
-
+import Register from "../pages/Auth/Register";
+import api from "../services/api";
+import { clearAccessToken } from "../services/authService";
 // Custom Hook
 import usePOS from "../hooks/usePOS";
 
@@ -64,19 +66,20 @@ export default function POSRoutes() {
   // Handle Logout
   const handleLogout = async () => {
     try {
+      await api.post("/logout");
+    } catch (error) {
+      console.error("Logout API failed:", error);
+    } finally {
+      clearAccessToken();
       localStorage.removeItem("token");
+      localStorage.removeItem("auth_token");
       localStorage.removeItem("user");
-
-      sessionStorage.removeItem("token");
-      sessionStorage.removeItem("user");
+      sessionStorage.removeItem("auth_token");
 
       navigate("/auth/login", { replace: true });
-
-      return true;
-    } catch (error) {
-      console.error("Logout failed:", error);
-      return false;
     }
+
+    return true;
   };
 
   return (
@@ -190,6 +193,12 @@ export default function POSRoutes() {
 
         {/* Users & Roles */}
         <Route path="users" element={<UsersRolesPage />} />
+
+        {/* Users & Roles */}
+        <Route path="users" element={<UsersRolesPage />} />
+
+        {/* Register New Staff */}
+        <Route path="users/create" element={<Register />} />
 
         {/* Activity Logs */}
         <Route

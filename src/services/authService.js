@@ -1,17 +1,26 @@
-const API_URL = (
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api"
-).replace(/\/$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
 
-let accessToken = null;
-
+// Get Access Token
 export function getAccessToken() {
-  return accessToken;
+  return sessionStorage.getItem("token");
 }
 
+// Get Login User
+export function getCurrentUser() {
+  try {
+    return JSON.parse(sessionStorage.getItem("user"));
+  } catch {
+    return null;
+  }
+}
+
+// Clear Access Token
 export function clearAccessToken() {
-  accessToken = null;
+  sessionStorage.removeItem("token");
+  sessionStorage.removeItem("user");
 }
 
+// Login Staff
 export async function loginStaff(credentials) {
   const response = await fetch(`${API_URL}/login`, {
     method: "POST",
@@ -30,6 +39,7 @@ export async function loginStaff(credentials) {
     const error = new Error(result?.message || "Login failed.");
 
     error.errors = result?.errors || {};
+    error.status = response.status;
 
     throw error;
   }
@@ -41,7 +51,9 @@ export async function loginStaff(credentials) {
     throw new Error("Invalid authentication response.");
   }
 
-  accessToken = token;
+  // Save Token and User
+  sessionStorage.setItem("token", token);
+  sessionStorage.setItem("user", JSON.stringify(user));
 
   return {
     success: result.success,

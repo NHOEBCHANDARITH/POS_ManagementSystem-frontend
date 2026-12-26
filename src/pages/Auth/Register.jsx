@@ -174,44 +174,94 @@ export default function Register() {
   const [showConfirm, setShowConfirm] = useState(false);
   const submitLock = useRef(false);
 
+  // Load Staff Roles
   useEffect(() => {
-    let active = true;
     const controller = new AbortController();
-    async function loadRoles() {
+
+    const loadRoles = async () => {
       setLoadingRoles(true);
       setRolesError("");
+
       try {
-        const { data } = await api.get("/users/roles", {
+        const response = await api.get("/users/roles", {
           signal: controller.signal,
         });
-        if (!active) return;
-        const list = data?.data;
-        if (!Array.isArray(list)) throw new Error("Unexpected roles response");
+
+        const list = response.data?.data;
+
+        if (!Array.isArray(list)) {
+          throw new Error("Invalid roles response.");
+        }
+
         setRoles(list);
+
         setForm((current) => ({
           ...current,
-          role_id: list.some((role) => String(role.id) === current.role_id)
+          role_id: list.some(
+            (role) => String(role.id) === current.role_id
+          )
             ? current.role_id
             : "",
         }));
-        if (!list.length)
-          setRolesError(
-            "No staff roles are available. Contact your administrator.",
-          );
+
+        if (list.length === 0) {
+          setRolesError("No roles available.");
+        }
       } catch (error) {
-        if (!active) return;
+        if (controller.signal.aborted) return;
+
         setRoles([]);
-        setRolesError(
-          error.response?.data?.message ||
-            "Unable to load staff roles. Check your Admin session and API connection.",
-        );
+
+        const status = error.response?.status;
+
+        console.error("Load roles failed:", {
+          status,
+          baseURL: error.config?.baseURL,
+          url: error.config?.url,
+        });
+
+        switch (status) {
+          case 401:
+            setRolesError(
+              "Please login as an administrator."
+            );
+            break;
+
+          case 403:
+            setRolesError(
+              "You do not have permission to access roles."
+            );
+            break;
+
+          case 404:
+            setRolesError(
+              "Roles API not found. Check Laravel routes."
+            );
+            break;
+
+          case 500:
+            setRolesError(
+              "Internal server error. Check Laravel logs."
+            );
+            break;
+
+          default:
+            setRolesError(
+              error.response?.data?.message ||
+              error.message ||
+              "Unable to load roles."
+            );
+        }
       } finally {
-        if (active) setLoadingRoles(false);
+        if (!controller.signal.aborted) {
+          setLoadingRoles(false);
+        }
       }
-    }
+    };
+
     loadRoles();
+
     return () => {
-      active = false;
       controller.abort();
     };
   }, [retry]);
@@ -337,44 +387,8 @@ export default function Register() {
   "
     >
       {/* Desktop brand panel */}
-      {/* <aside className="relative isolate hidden h-dvh flex-col items-center justify-center overflow-hidden bg-[#041f36] px-8 text-center text-white lg:sticky lg:top-0 lg:flex">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom_right,#0755aa_0%,transparent_60%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -left-52 -top-72 -z-10 h-137.5 w-165 -rotate-30 rounded-full border-42 border-cyan-500/20"
-        />
-        <img
-          src={logo}
-          alt="PTC POS Accessories"
-          className="mb-8 w-full max-w-xs object-contain xl:max-w-sm"
-        />
-        <h2 className="text-3xl font-bold tracking-tight xl:text-4xl">
-          Build your team.
-        </h2>
-        <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-300 xl:text-base">
-          Create staff accounts and manage access to the PTC Accessories POS
-          system.
-        </p>
-        <div className="mt-8 flex items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm text-cyan-200">
-          <ShieldCheck size={20} /> Administrator access
-        </div>
-        <p className="absolute bottom-6 px-4 text-xs text-slate-300">
-          PTC Accessories Management
-        </p>
-      </aside> */}
-
       <section className="flex min-w-0 items-center justify-center px-4 py-5 sm:px-6 sm:py-8 xl:px-10">
         <div className="w-full max-w-3xl rounded-3xl border border-slate-200/70 bg-white p-5 shadow-[0_12px_45px_rgba(30,64,175,0.10)] sm:p-8 xl:p-9">
-          {/* <div className="mx-auto mb-5 w-fit rounded-2xl bg-[#041f36] px-5 py-2 lg:hidden">
-            <img
-              src={logo}
-              alt="PTC POS Accessories"
-              className="h-14 w-36 object-contain"
-            />
-          </div> */}
           <header className="mb-6 flex flex-col items-center gap-3 text-center sm:flex-row sm:text-left">
             <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-[#2563eb]">
               <UserRoundPlus size={28} />

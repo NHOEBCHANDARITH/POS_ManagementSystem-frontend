@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import AuthRoutes from "./AuthRoutes";
 import POSRoutes from "./POSRoutes";
+import ProtectedRoute from "./ProtectedRoute";
 
 export default function AppRoutes() {
   return (
@@ -17,6 +18,10 @@ export default function AppRoutes() {
 
       {/* POS Management */}
       <Route path="/*" element={<POSRoutes />} />
+      {/* Protected POS Routes */}
+      <Route element={<ProtectedRoute />}>
+        <Route path="/*" element={<POSRoutes />} />
+      </Route>
     </Routes>
   );
 }
