@@ -22,9 +22,19 @@ import {
   Camera,
 } from "lucide-react";
 import Swal from "sweetalert2";
+import {
+  useCatalog,
+  loadCatalog,
+  persist,
+  storageKey,
+  pageSize,
+  codeFor,
+  panel,
+  field,
+  primary,
+  button,
+} from "../Catelog/catalog";
 
-const storageKey = "ptc-pos.categories.v1";
-const pageSize = 6;
 const icons = [
   Keyboard,
   Mouse,
@@ -35,49 +45,22 @@ const icons = [
   Speaker,
   Camera,
 ];
-const codeFor = (n) => "CAT-" + String(n).padStart(3, "0");
-const seed = [
-  "Mechanical Keyboards",
-  "Gaming Mice",
-  "Headsets",
-  "Mouse Pads",
-  "Gaming Monitors",
-  "Accessories",
-  "Speakers",
-  "Webcams",
-].map((name, i) => ({
-  id: i + 1,
-  name,
-  code: codeFor(i + 1),
-  products: [32, 28, 20, 15, 12, 0, 7, 4][i],
-  active: i !== 5,
-  updated: "Dec 19, 2026",
-  image: "",
-  description: "",
-}));
-const panel =
-  "rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800";
-const field =
-  "min-h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 text-sm font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900";
-const primary =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50";
-const button =
-  "inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-600 dark:hover:bg-slate-700";
-function load() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    return Array.isArray(saved) ? saved : seed;
-  } catch {
-    return seed;
-  }
-}
 
 export default function CategoriesPage() {
-  const [items, setItems] = useState(load);
+  const { categories: items, error } = useCatalog();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
+
+  if (error) {
+    return (
+      <p role="alert" className="text-red-500">
+        Cannot load category data.
+      </p>
+    );
+  }
+
   const active = items.filter((item) => item.active).length;
   const stats = [
     ["Total Categories", items.length, Tag, "bg-blue-100 text-blue-600"],
@@ -105,10 +88,6 @@ export default function CategoriesPage() {
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
-  function persist(next) {
-    localStorage.setItem(storageKey, JSON.stringify(next));
-    setItems(next);
-  }
   function save(item) {
     const other = items.filter((row) => row.id !== item.id);
     if (other.some((row) => row.code.toUpperCase() === item.code.toUpperCase()))
@@ -157,7 +136,25 @@ export default function CategoriesPage() {
     });
     if (result.isConfirmed) {
       try {
-        persist(items.filter((row) => row.id !== item.id));
+        const latest = loadCatalog().categories;
+
+        if (
+          latest.some(
+            (category) =>
+              category.id === item.id && category.products > 0
+          )
+        ) {
+          return Swal.fire({
+            icon: "warning",
+            title: "Category in use",
+            text: "Move products to another category first.",
+          });
+        }
+
+        persist(
+          storageKey,
+          latest.filter((row) => row.id !== item.id)
+        );
         setPage(
           Math.min(
             current,
