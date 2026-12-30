@@ -16,8 +16,6 @@ export default function AppRoutes() {
         element={<Navigate to="/auth/login" replace />}
       />
 
-      {/* POS Management */}
-      <Route path="/*" element={<POSRoutes />} />
       {/* Protected POS Routes */}
       <Route element={<ProtectedRoute />}>
         <Route path="/*" element={<POSRoutes />} />

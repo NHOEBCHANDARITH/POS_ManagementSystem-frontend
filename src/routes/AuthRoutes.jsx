@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 
 // Auth Pages
 import Loginpage from "../pages/Auth/Loginpage";
@@ -8,13 +8,18 @@ import ResetSuccess from "../pages/Auth/ResetSuccess";
 import ResetPassword from "../pages/Auth/ResetPassword";
 
 export default function AuthRoutes() {
+  const navigate = useNavigate();
+
   return (
     <Routes>
       {/* Default Route */}
       <Route index element={<Navigate to="login" replace />} />
 
       {/* Login */}
-      <Route path="login" element={<Loginpage />} />
+      <Route
+        path="login"
+        element={<Loginpage onSuccess={() => navigate("/dashboard", { replace: true })} />}
+      />
 
       {/* Forgot Password */}
       <Route

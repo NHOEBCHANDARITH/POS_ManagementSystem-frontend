@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
+export const API_URL = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
 
 // Get Access Token
 export function getAccessToken() {
@@ -22,6 +22,9 @@ export function clearAccessToken() {
 
 // Login Staff
 export async function loginStaff(credentials) {
+  // Do not leave a previous session active when a new login attempt fails.
+  clearAccessToken();
+
   const response = await fetch(`${API_URL}/login`, {
     method: "POST",
 
@@ -35,7 +38,7 @@ export async function loginStaff(credentials) {
 
   const result = await response.json().catch(() => null);
 
-  if (!response.ok) {
+  if (!response.ok || result?.success === false) {
     const error = new Error(result?.message || "Login failed.");
 
     error.errors = result?.errors || {};

@@ -1,8 +1,8 @@
 import axios from "axios";
-import { getAccessToken } from "./authService";
+import { API_URL, clearAccessToken, getAccessToken } from "./authService";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api",
+  baseURL: API_URL,
 
   headers: {
     Accept: "application/json",
@@ -34,7 +34,10 @@ api.interceptors.response.use(
 
   (error) => {
     if (error.response?.status === 401) {
-      console.error("Unauthorized. Please login again.");
+      clearAccessToken();
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("auth:unauthorized"));
+      }
     }
 
     if (error.response?.status === 403) {

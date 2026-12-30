@@ -1,5 +1,4 @@
 import {
-  Mail,
   UserRound,
   LockKeyhole,
   Eye,
