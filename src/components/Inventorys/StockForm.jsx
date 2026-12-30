@@ -48,10 +48,10 @@ export default function StockForm({ products, product, onClose, commit }) {
       setBusy(false);
     }
   }
-  function save(e) {
+  async function save(e) {
     e.preventDefault();
     if (busy || qty === "") return;
-    const msg = commit(p, mode, {
+    const msg = await commit(p, mode, {
       qty: Number(qty),
       note: e.currentTarget.elements.note.value.trim(),
       image,

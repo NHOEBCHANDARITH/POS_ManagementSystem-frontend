@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "../Layout/sidebar";
 import Header from "../Layout/Header";
+import { getCurrentUser } from "../services/authService";
 
 const pageTitles = {
   "/": "Dashboard",
@@ -33,6 +34,7 @@ function getInitialTheme() {
 }
 
 export default function POSLayout({ user, onLogout, onProfile, onNotifications }) {
+  const currentUser = user || getCurrentUser();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [theme, setTheme] = useState(getInitialTheme);
@@ -40,9 +42,9 @@ export default function POSLayout({ user, onLogout, onProfile, onNotifications }
   const location = useLocation();
   const navigate = useNavigate();
 
-  const displayName = user?.full_name || "Admin User";
-  const roleLabel = user
-    ? roleNames[user.role] || user.role_record?.name || "Staff"
+  const displayName = currentUser?.full_name || currentUser?.name || "Admin User";
+  const roleLabel = currentUser
+    ? roleNames[currentUser.role] || currentUser.role_record?.name || "Staff"
     : "Administrator";
 
   const title =
@@ -149,6 +151,7 @@ export default function POSLayout({ user, onLogout, onProfile, onNotifications }
         setMobileOpen={setMobileOpen}
         displayName={displayName}
         roleLabel={roleLabel}
+        user={currentUser}
         onLogout={handleLogout}
       />
 

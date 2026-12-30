@@ -5,7 +5,7 @@ export function EditProductModal({ product: p, categories, commit, onClose }) {
   const [error, setError] = useState("");
   function submit(e) {
     e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+    const data = { ...p, ...Object.fromEntries(new FormData(e.currentTarget)) };
     for (const key of ["price", "stock", "lowStockThreshold"])
       data[key] = Number(data[key]);
     const msg = commit(p, "edit", data);

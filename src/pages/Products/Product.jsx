@@ -20,15 +20,15 @@ import Swal from "sweetalert2";
 
 import {
   useCatalog,
-  loadCatalog,
-  persist,
-  productKey,
   pageSize,
   panel,
   field,
   primary,
   button,
 } from "../../data/catalog";
+import { getCurrentUser } from "../../services/authService";
+import { createProduct, deleteProduct, updateProduct, apiErrorMessage } from "../../services/productService";
+import { adjustInventory } from "../../services/inventoryService";
 
 const levels = ["In stock", "Low stock", "Out of stock"];
 const badges = [
@@ -39,7 +39,9 @@ const badges = [
 const level = (p) =>
   p.stock === 0 ? 2 : p.stock <= p.lowStockThreshold ? 1 : 0;
 export default function Product() {
-  const { products, categories, error } = useCatalog();
+  const { products, categories, error, loading, reload } = useCatalog();
+  const role = String(getCurrentUser()?.role || "").toLowerCase();
+  const canManage = role === "admin" || role === "manager";
   const [filter, setFilter] = useState("");
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState("");
@@ -52,9 +54,10 @@ export default function Product() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  if (loading) return <p role="status" className="p-5">Loading products…</p>;
   if (error)
     return (
-      <p role="alert">Cannot read catalog storage. Check browser settings.</p>
+      <p role="alert">{apiErrorMessage(error, "Could not load products and categories.")}</p>
     );
   const byId = new Map(categories.map((c) => [String(c.id), c]));
   const stats = [
@@ -78,46 +81,31 @@ export default function Product() {
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
 
-  function save(data) {
+  async function save(data) {
     try {
-      const latest = loadCatalog();
       const id = editing.item?.id;
-      const existing = latest.products.find((p) => p.id === id);
-      if (
-        id != null &&
-        JSON.stringify(existing) !== JSON.stringify(editing.item)
-      )
-        return "This product changed. Close and reopen the form.";
-      if (
-        latest.products.some(
-          (p) => p.id !== id && p.sku.toUpperCase() === data.sku.toUpperCase(),
-        )
-      )
-        return "This SKU already exists.";
-      const cat = latest.categories.find(
-        (c) => String(c.id) === String(data.categoryId),
-      );
+      const existing = products.find((p) => String(p.id) === String(id));
+      const cat = categories.find((c) => String(c.id) === String(data.categoryId));
       if (!cat || (!cat.active && existing?.categoryId !== cat.id))
-        return "Choose an active category.";
-      persist(
-        productKey,
-        existing
-          ? latest.products.map((p) => (p.id === id ? data : p))
-          : [
-            { ...data, id: crypto.randomUUID?.() ?? String(Date.now()) },
-            ...latest.products,
-          ],
-      );
-      if (!existing) {
-        setPage(1);
-        setFilter("");
-        setSearch("");
-        setStatus("all");
+        throw new Error("Choose an active category.");
+      if (editing.mode === "in" || editing.mode === "out") {
+        const delta = Number(data.stock) - Number(existing?.stock ?? 0);
+        if (delta) await adjustInventory({ product_id: id, quantity: delta, reason: `Product page stock ${editing.mode}`, notes: "Stock update" });
+      } else if (existing) {
+        const stockDelta = Number(data.stock) - Number(existing.stock);
+        const { stock, ...productData } = data;
+        await updateProduct(id, productData);
+        if (stockDelta) await adjustInventory({ product_id: id, quantity: stockDelta, reason: "Product stock edit", notes: "Product details form" });
+      } else {
+        await createProduct(data);
       }
+      await reload();
+      if (!existing) { setPage(1); setFilter(""); setSearch(""); setStatus("all"); }
       setEditing(null);
       setNotice(editing.mode === "product" ? "Product saved" : "Stock updated");
-    } catch {
-      return "Unable to save. Check storage or use a smaller image.";
+      return "";
+    } catch (err) {
+      return apiErrorMessage(err, "Unable to save product.");
     }
   }
   async function remove(item) {
@@ -135,16 +123,11 @@ export default function Product() {
     });
     if (result.isConfirmed) {
       try {
-        const list = loadCatalog().products;
-        if (!list.some((p) => JSON.stringify(p) === JSON.stringify(item)))
-          return Swal.fire("Product changed. Try again.");
-        persist(
-          productKey,
-          list.filter((p) => p.id !== item.id),
-        );
+        await deleteProduct(item.id);
+        await reload();
         setNotice("Product deleted");
-      } catch {
-        Swal.fire("Unable to save changes");
+      } catch (err) {
+        Swal.fire({ icon: "error", title: "Unable to save changes", text: apiErrorMessage(err) });
       }
     }
   }
@@ -160,14 +143,14 @@ export default function Product() {
             Manage your products and stock levels.
           </p>
         </div>
-        <button
+        {canManage && <button
           disabled={!canCreate}
           onClick={() => setEditing({ mode: "product" })}
           className={primary}
         >
           <Plus size={19} />
           New Product
-        </button>
+        </button>}
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
         {stats.map(([label, count, Icon, color]) => (
@@ -335,6 +318,8 @@ export default function Product() {
                     </td>
                     <td className="px-3">
                       <div className="flex justify-end gap-2">
+                        {!canManage && <span className="text-xs text-slate-400">View only</span>}
+                        {canManage && <>
                         {["in", "out"].map((mode) => (
                           <button
                             key={mode}
@@ -378,6 +363,7 @@ export default function Product() {
                         >
                           <Trash2 size={16} />
                         </button>
+                        </>}
                       </div>
                     </td>
                   </tr>
@@ -493,7 +479,7 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
     }
   }
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (busy) return;
     const data = Object.fromEntries(new FormData(e.currentTarget));
@@ -516,11 +502,11 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
       if (!category || !name || !sku)
         return setError("Enter a product name, SKU and category.");
       const price = Number(data.price),
+        costPrice = Number(data.costPrice),
         quantity = Number(data.stock),
         lowStockThreshold = Number(data.lowStockThreshold);
       if (
-        !Number.isFinite(price) ||
-        price < 0 ||
+        !Number.isFinite(price) || price < 0 || !Number.isFinite(costPrice) || costPrice < 0 ||
         ![quantity, lowStockThreshold].every(
           (n) => Number.isSafeInteger(n) && n >= 0,
         )
@@ -532,13 +518,19 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
         sku,
         categoryId: category.id,
         price,
+        cost_price: costPrice,
         stock: quantity,
         lowStockThreshold,
         image,
       };
     }
-    const message = onSave(next);
-    if (message) setError(message);
+    setBusy(true);
+    try {
+      const message = await onSave(next);
+      if (message) setError(message);
+    } finally {
+      setBusy(false);
+    }
   }
   return (
     <dialog
@@ -633,8 +625,9 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
                 </select>
               </label>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {[
+                ["costPrice", "Cost Price ($)"],
                 ["price", "Price ($)"],
                 ["stock", "Stock"],
                 ["lowStockThreshold", "Low alert"],
@@ -646,10 +639,10 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
                     required
                     type="number"
                     min="0"
-                    step={key === "price" ? "0.01" : 1}
+                    step={key === "price" || key === "costPrice" ? "0.01" : 1}
                     className={field}
                     defaultValue={
-                      item[key] ?? (key === "lowStockThreshold" ? 5 : "")
+                      item[key] ?? (key === "costPrice" ? item.cost_price : key === "lowStockThreshold" ? 5 : "")
                     }
                   />
                 </label>

@@ -37,6 +37,7 @@ export default function Sidebar({
   setMobileOpen,
   displayName = "Admin User",
   roleLabel = "Administrator",
+  user,
   onLogout,
 }) {
   const location = useLocation();
@@ -289,7 +290,7 @@ export default function Sidebar({
             Workspace
           </p>
 
-          {menuItems.map((item) => {
+          {menuItems.filter((item) => item.path !== "/inventory" || ["admin", "manager"].includes(String(user?.role || "").toLowerCase())).map((item) => {
             const Icon = item.icon;
 
             return (

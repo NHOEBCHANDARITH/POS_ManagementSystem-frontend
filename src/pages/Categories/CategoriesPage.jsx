@@ -24,9 +24,6 @@ import {
 import Swal from "sweetalert2";
 import {
   useCatalog,
-  loadCatalog,
-  persist,
-  storageKey,
   pageSize,
   codeFor,
   panel,
@@ -34,6 +31,9 @@ import {
   primary,
   button,
 } from "../../data/catalog";
+import { getCurrentUser } from "../../services/authService";
+import { createCategory, deleteCategory, updateCategory } from "../../services/categoryService";
+import { apiErrorMessage } from "../../services/productService";
 
 const icons = [
   Keyboard,
@@ -47,16 +47,19 @@ const icons = [
 ];
 
 export default function CategoriesPage() {
-  const { categories: items, error } = useCatalog();
+  const { categories: items, error, loading, reload } = useCatalog();
+  const role = String(getCurrentUser()?.role || "").toLowerCase();
+  const canManage = role === "admin" || role === "manager";
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
 
+  if (loading) return <p role="status" className="p-5">Loading categories…</p>;
   if (error) {
     return (
       <p role="alert" className="text-red-500">
-        Cannot load category data.
+        {apiErrorMessage(error, "Could not load category data.")}
       </p>
     );
   }
@@ -88,21 +91,13 @@ export default function CategoriesPage() {
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
-  function save(item) {
-    const other = items.filter((row) => row.id !== item.id);
-    if (other.some((row) => row.code.toUpperCase() === item.code.toUpperCase()))
-      return "This category code is already in use.";
-    if (other.some((row) => row.name.toLowerCase() === item.name.toLowerCase()))
-      return "This category name is already in use.";
-    const updated = new Date().toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
+  async function save(item) {
     try {
-      persist([{ ...item, updated }, ...other]);
-    } catch {
-      return "Could not save in this browser. Check storage or try a smaller image.";
+      if (item.updated) await updateCategory(item.id, item);
+      else await createCategory(item);
+      await reload();
+    } catch (err) {
+      return apiErrorMessage(err, "Could not save category.");
     }
     setSearch("");
     setStatus("all");
@@ -136,36 +131,20 @@ export default function CategoriesPage() {
     });
     if (result.isConfirmed) {
       try {
-        const latest = loadCatalog().categories;
-
-        if (
-          latest.some(
-            (category) =>
-              category.id === item.id && category.products > 0
-          )
-        ) {
-          return Swal.fire({
-            icon: "warning",
-            title: "Category in use",
-            text: "Move products to another category first.",
-          });
-        }
-
-        persist(
-          storageKey,
-          latest.filter((row) => row.id !== item.id)
-        );
+        await deleteCategory(item.id);
+        await reload();
         setPage(
           Math.min(
             current,
             Math.max(1, Math.ceil((filtered.length - 1) / pageSize)),
           ),
         );
-      } catch {
+      } catch (err) {
         await Swal.fire({
           ...colors,
           icon: "error",
           title: "Unable to save changes",
+          text: apiErrorMessage(err),
         });
       }
     }
@@ -200,10 +179,10 @@ export default function CategoriesPage() {
             Manage your product categories.
           </p>
         </div>
-        <button onClick={create} className={primary}>
+        {canManage && <button onClick={create} className={primary}>
           <Plus size={19} />
           New Category
-        </button>
+        </button>}
       </div>
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
         {stats.map(([label, count, Icon, color]) => (
@@ -277,7 +256,7 @@ export default function CategoriesPage() {
                   "Products",
                   "Status",
                   "Last updated",
-                  "Actions",
+                  ...(canManage ? ["Actions"] : []),
                 ].map((title) => (
                   <th
                     key={title}
@@ -316,7 +295,7 @@ export default function CategoriesPage() {
                     </th>
                     <td className="max-w-36 break-words px-3">{item.code}</td>
                     <td className="px-3">{item.products} products</td>
-                    <td className="px-3">
+                    {canManage && <td className="px-3">
                       <span
                         className={
                           "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium " +
@@ -328,7 +307,7 @@ export default function CategoriesPage() {
                         <span className="size-1.5 rounded-full bg-current" />
                         {item.active ? "Active" : "Inactive"}
                       </span>
-                    </td>
+                    </td>}
                     <td className="px-3 whitespace-nowrap">{item.updated}</td>
                     <td className="px-3">
                       <div className="flex justify-end gap-2">
@@ -452,7 +431,7 @@ function CategoryModal({ item, onClose, onSave }) {
       setBusy(false);
     }
   }
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (busy) return;
     const data = new FormData(e.currentTarget);
@@ -466,7 +445,7 @@ function CategoryModal({ item, onClose, onSave }) {
       setError("Use letters A–Z, digits, hyphens or underscores for the code.");
       return;
     }
-    const message = onSave({
+    const message = await onSave({
       ...item,
       name,
       code,

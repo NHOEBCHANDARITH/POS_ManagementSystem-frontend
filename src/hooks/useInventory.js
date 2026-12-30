@@ -1,106 +1,72 @@
-import { useState } from "react";
-import { loadCatalog, useCatalog, persist, productKey } from "../data/catalog";
-import { MOVEMENT_TYPES } from "../data/inventory";
-import { logActivity } from "../data/inventoryActivity";
+import { useCallback, useEffect, useState } from "react";
+import { listCategories } from "../services/categoryService";
+import { deleteProduct, updateProduct, apiErrorMessage } from "../services/productService";
+import { adjustInventory, listInventory } from "../services/inventoryService";
+import { getCurrentUser } from "../services/authService";
 
-export const getStatus = (p) =>
-  p.stock <= 0 ? "out" : p.stock <= p.lowStockThreshold ? "low" : "in";
-export const money = (n) =>
-  Number(n).toLocaleString("en-US", { style: "currency", currency: "USD" });
+export const getStatus = (product) =>
+  product.stock <= 0 ? "out" : product.stock <= product.lowStockThreshold ? "low" : "in";
+export const money = (value) =>
+  Number(value).toLocaleString("en-US", { style: "currency", currency: "USD" });
 export const nextStock = (stock, type, qty) =>
   type === "in" ? stock + qty : type === "out" ? stock - qty : qty;
-const whole = (n) => Number.isSafeInteger(n) && n >= 0;
-export function useInventory(currentUser) {
-  const { products, categories, error } = useCatalog();
+
+export function useInventory() {
+  const [data, setData] = useState({ products: [], categories: [], loading: true, error: null });
   const [notice, setNotice] = useState(null);
-  const counts = { all: products.length, in: 0, low: 0, out: 0, units: 0 };
-  for (const p of products) {
-    counts[getStatus(p)]++;
-    counts.units += p.stock;
+  const role = String(getCurrentUser()?.role || "").toLowerCase();
+  const authorized = role === "admin" || role === "manager";
+  const reload = useCallback(async () => {
+    if (!authorized) {
+      setData({ products: [], categories: [], loading: false, error: null });
+      return;
+    }
+    setData((previous) => ({ ...previous, loading: true, error: null }));
+    try {
+      const [products, categories] = await Promise.all([listInventory(), listCategories()]);
+      setData({ products, categories, loading: false, error: null });
+    } catch (error) {
+      setData((previous) => ({ ...previous, loading: false, error }));
+    }
+  }, [authorized]);
+  useEffect(() => { reload(); }, [reload]);
+
+  const counts = { all: data.products.length, in: 0, low: 0, out: 0, units: 0 };
+  for (const product of data.products) {
+    counts[getStatus(product)] += 1;
+    counts.units += product.stock;
   }
   counts.lowout = counts.low + counts.out;
-  // All inventory operations write to the shared Products list.
-  function commit(original, mode, data = {}) {
+
+  async function commit(product, mode, values = {}) {
     try {
-      const latest = loadCatalog();
-      const p = latest.products.find((row) => String(row.id) === String(original.id));
-      if (!p || JSON.stringify(p) !== JSON.stringify(original))
-        return "Product changed. Close this window and select the product again.";
-      let next = { ...p, updated: new Date().toISOString() };
-      let action,
-        details = p.sku + " · " + p.name;
       if (mode === "delete") {
-        action = "Deleted product";
-        details += " · Removed " + p.stock + " units";
+        await deleteProduct(product.id);
       } else if (mode === "edit") {
-        const name = data.name.trim(),
-          sku = data.sku.trim().toUpperCase();
-        const cat = latest.categories.find((c) => String(c.id) === data.categoryId);
-        if (!name || !sku) return "Enter a name and SKU.";
-        if (!cat || (!cat.active && cat.id !== p.categoryId)) return "Choose an active category.";
-        if (latest.products.some((row) => row.id !== p.id && row.sku.trim().toUpperCase() === sku))
-          return "This SKU already exists.";
-        if (
-          !whole(data.stock) ||
-          !whole(data.lowStockThreshold) ||
-          !Number.isFinite(data.price) ||
-          data.price < 0
-        )
-          return "Check price, quantity and reorder level.";
-        next = {
-          ...next,
-          name,
-          sku,
-          categoryId: cat.id,
-          price: data.price,
-          stock: data.stock,
-          lowStockThreshold: data.lowStockThreshold,
-        };
-        action = "Edited product";
-        details +=
-          " · " +
-          ["name", "sku", "categoryId", "stock", "lowStockThreshold", "price"]
-            .filter((k) => p[k] !== next[k])
-            .map((k) => k + ": " + p[k] + " → " + next[k])
-            .join(", ");
+        const stockDelta = Number(values.stock) - Number(product.stock);
+        const { stock, ...productFields } = values;
+        await updateProduct(product.id, productFields);
+        if (stockDelta) await adjustInventory({ product_id: product.id, quantity: stockDelta, reason: "Inventory product edit", notes: "Stock quantity changed" });
       } else {
-        if (
-          !Object.hasOwn(MOVEMENT_TYPES, mode) ||
-          !whole(data.qty) ||
-          (mode !== "adjust" && !data.qty)
-        )
-          return "Enter a valid whole quantity.";
-        const stock = nextStock(p.stock, mode, data.qty);
-        if (!whole(stock)) return "Invalid quantity. Available stock: " + p.stock;
-        next.stock = stock;
-        if (data.image) next.image = data.image;
-        action = MOVEMENT_TYPES[mode];
-        details +=
-          " · " + p.stock + " → " + stock + " units" + (data.note ? " · " + data.note : "");
+        const quantity = mode === "adjust"
+          ? Number(values.qty) - product.stock
+          : (mode === "in" ? Number(values.qty) : -Number(values.qty));
+        if (!Number.isSafeInteger(quantity) || quantity === 0) return "Enter a non-zero whole quantity.";
+        await adjustInventory({
+          product_id: product.id,
+          quantity,
+          reason: mode === "adjust" ? "Stock count adjustment" : mode === "in" ? "Stock received" : "Stock removed",
+          notes: values.note || "",
+        });
       }
-      persist(
-        productKey,
-        mode === "delete"
-          ? latest.products.filter((row) => row.id !== p.id)
-          : latest.products.map((row) => (row.id === p.id ? next : row))
-      );
-      const logged = logActivity({
-        user: currentUser?.name || currentUser?.username || "Local user",
-        role: currentUser?.role?.name || String(currentUser?.role ?? ""),
-        module: "Inventory",
-        action,
-        details,
-      });
-      setNotice({
-        logged,
-        text: logged
-          ? action + " · " + details
-          : "Saved, but activity logging failed. Check browser storage.",
-      });
+      await reload();
+      const text = mode === "delete" ? "Product deleted" : mode === "edit" ? "Product updated" : "Inventory adjusted";
+      setNotice({ logged: true, text });
       return "";
-    } catch {
-      return "Could not save. Check browser storage or try a smaller image.";
+    } catch (error) {
+      return apiErrorMessage(error, "Could not save changes.");
     }
   }
-  return { products, categories, error, counts, commit, notice, setNotice };
+
+  return { ...data, authorized, counts, commit, notice, setNotice, reload };
 }
