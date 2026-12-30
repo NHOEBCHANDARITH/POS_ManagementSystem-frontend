@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import Swal from "sweetalert2";
 import api from "../../services/api";
+import { dedupeRequest, getCachedRequest, requestKey } from "../../services/requestDeduper";
 
 const emptyForm = {
   full_name: "",
@@ -164,9 +165,11 @@ function SectionHeading({ number, title, description }) {
 
 export default function Register() {
   const [form, setForm] = useState({ ...emptyForm });
-  const [roles, setRoles] = useState([]);
+  const rolesCacheKey = requestKey("users-roles", {});
+  const cachedRolesResponse = getCachedRequest(rolesCacheKey, { allowStale: true });
+  const [roles, setRoles] = useState(() => cachedRolesResponse?.data?.data ?? []);
   const [fieldErrors, setFieldErrors] = useState({});
-  const [loadingRoles, setLoadingRoles] = useState(true);
+  const [loadingRoles, setLoadingRoles] = useState(() => cachedRolesResponse === undefined);
   const [rolesError, setRolesError] = useState("");
   const [retry, setRetry] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -176,16 +179,15 @@ export default function Register() {
 
   // Load Staff Roles
   useEffect(() => {
-    const controller = new AbortController();
+    let active = true;
 
     const loadRoles = async () => {
-      setLoadingRoles(true);
+      if (getCachedRequest(rolesCacheKey, { allowStale: true }) === undefined) setLoadingRoles(true);
       setRolesError("");
 
       try {
-        const response = await api.get("/users/roles", {
-          signal: controller.signal,
-        });
+        const response = await dedupeRequest(rolesCacheKey, () => api.get("/users/roles"));
+        if (!active) return;
 
         const list = response.data?.data;
 
@@ -208,7 +210,7 @@ export default function Register() {
           setRolesError("No roles available.");
         }
       } catch (error) {
-        if (controller.signal.aborted) return;
+        if (!active) return;
 
         setRoles([]);
 
@@ -253,18 +255,16 @@ export default function Register() {
             );
         }
       } finally {
-        if (!controller.signal.aborted) {
-          setLoadingRoles(false);
-        }
+        if (active) setLoadingRoles(false);
       }
     };
 
     loadRoles();
 
     return () => {
-      controller.abort();
+      active = false;
     };
-  }, [retry]);
+  }, [retry, rolesCacheKey]);
 
   function updateField(event) {
     const { name, value } = event.target;

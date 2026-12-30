@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import Sidebar from "../Layout/sidebar";
 import Header from "../Layout/Header";
 import { getCurrentUser } from "../services/authService";
+import { preloadRoute } from "../routes/routeModules";
 
 const pageTitles = {
   "/": "Dashboard",
@@ -128,6 +129,7 @@ export default function POSLayout({ user, onLogout, onProfile, onNotifications }
     );
 
     if (result) {
+      preloadRoute(result[0]);
       navigate(result[0]);
       return true;
     }
@@ -175,9 +177,26 @@ export default function POSLayout({ user, onLogout, onProfile, onNotifications }
         />
 
         <main className="min-w-0 p-4 sm:p-6 xl:p-8">
-          <Outlet />
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
+    </div>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div role="status" aria-label="Loading page" className="min-h-[420px] space-y-5">
+      <span className="sr-only">Loading page…</span>
+      <div className="h-8 w-48 animate-pulse rounded-md bg-slate-200 dark:bg-slate-700" />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((key) => (
+          <div key={key} className="h-24 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800" />
+        ))}
+      </div>
+      <div className="h-64 animate-pulse rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800" />
     </div>
   );
 }

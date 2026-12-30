@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Package,
   TriangleAlert,
@@ -17,6 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import Swal from "sweetalert2";
+import CatalogSkeleton from "../../components/common/CatalogSkeleton";
 
 import {
   useCatalog,
@@ -38,8 +39,9 @@ const badges = [
 ];
 const level = (p) =>
   p.stock === 0 ? 2 : p.stock <= p.lowStockThreshold ? 1 : 0;
+
 export default function Product() {
-  const { products, categories, error, loading, reload } = useCatalog();
+  const { products, categories, error, loading, loaded, reload } = useCatalog();
   const role = String(getCurrentUser()?.role || "").toLowerCase();
   const canManage = role === "admin" || role === "manager";
   const [filter, setFilter] = useState("");
@@ -54,32 +56,34 @@ export default function Product() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  if (loading) return <p role="status" className="p-5">Loading products…</p>;
-  if (error)
-    return (
-      <p role="alert">{apiErrorMessage(error, "Could not load products and categories.")}</p>
-    );
-  const byId = new Map(categories.map((c) => [String(c.id), c]));
-  const stats = [
-    ["Total Products", products.length, Package, "bg-blue-100 text-blue-600"],
-    ...levels.map((label, i) => [
-      label,
-      products.filter((p) => level(p) === i).length,
-      [CircleCheck, TriangleAlert, PackageX][i],
-      badges[i],
-    ]),
-  ];
+  const byId = useMemo(() => new Map(categories.map((category) => [String(category.id), category])), [categories]);
+  const stats = useMemo(() => {
+    const counts = [0, 0, 0];
+    for (const product of products) counts[level(product)] += 1;
+    return [
+      ["Total Products", products.length, Package, "bg-blue-100 text-blue-600"],
+      ...levels.map((label, index) => [
+        label,
+        counts[index],
+        [CircleCheck, TriangleAlert, PackageX][index],
+        badges[index],
+      ]),
+    ];
+  }, [products]);
   const term = search.trim().toLowerCase();
-  const filtered = products.filter(
-    (p) =>
-      (!filter || String(p.categoryId) === filter) &&
-      (status === "all" || level(p) === Number(status)) &&
-      [p.name, p.sku].some((v) => v.toLowerCase().includes(term)),
-  );
+  const filtered = useMemo(() => products.filter((product) =>
+    (!filter || String(product.categoryId) === filter) &&
+    (status === "all" || level(product) === Number(status)) &&
+    [product.name, product.sku].some((value) => value.toLowerCase().includes(term)),
+  ), [products, filter, status, term]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
+
+  if (loading) return <CatalogSkeleton label="Loading products" />;
+  if (error && !loaded)
+    return <p role="alert">{apiErrorMessage(error, "Could not load products and categories.")}</p>;
 
   async function save(data) {
     try {
@@ -136,6 +140,7 @@ export default function Product() {
   const canCreate = categories.some((c) => c.active);
   return (
     <section className="min-w-0 space-y-5 text-slate-900 dark:text-slate-100">
+      {error && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Could not refresh products. Showing the last loaded results. {apiErrorMessage(error)}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -279,6 +284,8 @@ export default function Product() {
                             className="h-10 w-12 rounded-lg object-contain"
                             src={item.image}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
@@ -442,6 +449,8 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
   const dialog = useRef(null);
   const picker = useRef(null);
   const [image, setImage] = useState(item.image);
+  const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const creating = item.id == null;
@@ -452,6 +461,9 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
     node.querySelector("input").focus();
     return () => node.close();
   }, []);
+  useEffect(() => () => {
+    if (image?.startsWith("blob:")) URL.revokeObjectURL(image);
+  }, [image]);
   async function upload(file) {
     if (!file || busy) return;
     setError("");
@@ -464,16 +476,9 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
     }
     setBusy(true);
     try {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas
-        .getContext("2d")
-        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      setImage(canvas.toDataURL("image/webp", 0.86));
+      setImage(URL.createObjectURL(file));
+      setImageFile(file);
+      setRemoveImage(false);
     } catch {
       setError("Could not read the image. Try another file.");
     } finally {
@@ -523,7 +528,8 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
         cost_price: costPrice,
         stock: quantity,
         lowStockThreshold,
-        image,
+        image: imageFile,
+        remove_image: removeImage,
       };
     }
     setBusy(true);
@@ -697,7 +703,11 @@ function ProductModal({ mode, categories, item = {}, onClose, onSave }) {
                   type="button"
                   disabled={busy}
                   className="mt-2 text-red-500"
-                  onClick={() => setImage("")}
+                  onClick={() => {
+                    setImage("");
+                    setImageFile(null);
+                    setRemoveImage(Boolean(item.image));
+                  }}
                 >
                   Remove image
                 </button>

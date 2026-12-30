@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { initialTransactions } from "../data/sampleData";
 
 const initialAdjustments = {
@@ -17,7 +17,7 @@ export default function usePOS() {
   const [receipt, setReceipt] = useState(null);
 
   // Add product to cart
-  const addToCart = (product, quantity = 1, selected = {}) => {
+  const addToCart = useCallback((product, quantity = 1, selected = {}) => {
     const selections = Object.fromEntries(
       Object.entries(product.variations ?? {})
         .filter(([, options]) => options.length > 0)
@@ -75,10 +75,10 @@ export default function usePOS() {
     });
 
     setReceipt(null);
-  };
+  }, []);
 
   // Update quantity
-  const updateQuantity = (cartKey, change) => {
+  const updateQuantity = useCallback((cartKey, change) => {
     setCart((current) =>
       current.map((item) => {
         if (item.cartKey !== cartKey) return item;
@@ -96,12 +96,12 @@ export default function usePOS() {
         };
       }),
     );
-  };
+  }, []);
 
   // Remove product from cart
-  const removeItem = (cartKey) => {
+  const removeItem = useCallback((cartKey) => {
     setCart((current) => current.filter((item) => item.cartKey !== cartKey));
-  };
+  }, []);
 
   // Calculate order totals
   const totals = useMemo(() => {
@@ -143,7 +143,7 @@ export default function usePOS() {
   }, [cart, adjustments]);
 
   // Complete sale (local demo)
-  const completeSale = (payment, reference = null, received = 0) => {
+  const completeSale = useCallback((payment, reference = null, received = 0) => {
     if (!cart.length || receipt) return;
 
     if (payment === "Cash" && Number(received) < totals.total) {
@@ -179,17 +179,17 @@ export default function usePOS() {
     setReceipt(transaction);
     setCart([]);
     setAdjustments(initialAdjustments);
-  };
+  }, [cart, receipt, totals]);
 
   // Start a new sale
-  const newSale = () => {
+  const newSale = useCallback(() => {
     setCart([]);
     setReceipt(null);
     setAdjustments(initialAdjustments);
-  };
+  }, []);
 
   // Update local transaction status
-  const onRefund = (id) => {
+  const onRefund = useCallback((id) => {
     setTransactions((current) =>
       current.map((item) =>
         item.id === id && item.status === "Completed"
@@ -197,7 +197,7 @@ export default function usePOS() {
           : item,
       ),
     );
-  };
+  }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
 

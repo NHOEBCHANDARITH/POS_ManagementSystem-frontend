@@ -1,8 +1,10 @@
 import api from "./api";
+import { dedupeRequest, invalidateRequests, requestKey } from "./requestDeduper";
 
 export function mapProduct(product) {
   return {
     ...product,
+    image: productImageUrl(product),
     categoryId: product.category_id,
     price: Number(product.selling_price ?? 0),
     stock: Number(product.stock_qty ?? 0),
@@ -12,20 +14,37 @@ export function mapProduct(product) {
   };
 }
 
+function productImageUrl(product) {
+  const value = product.image_url || product.image;
+  if (!value) return "";
+  if (/^(https?:|data:|blob:)/i.test(value)) return value;
+
+  const apiOrigin = new URL(api.defaults.baseURL, window.location.origin).origin;
+  const path = value.startsWith("/storage/")
+    ? value
+    : `/storage/${value.replace(/^\/?(?:storage\/)?/, "")}`;
+  return new URL(path, apiOrigin).toString();
+}
+
 function rowsFrom(response) {
   const rows = response.data?.data?.data;
   return Array.isArray(rows) ? rows : [];
 }
 
-export async function listProducts(params = {}) {
-  const first = await api.get("/products", { params: { per_page: 100, ...params } });
+export function listProducts(params = {}) {
+  const query = { per_page: 100, ...params };
+  return dedupeRequest(requestKey("products", query), () => fetchProducts(query));
+}
+
+async function fetchProducts(query) {
+  const first = await api.get("/products", { params: query });
   const paginator = first.data?.data;
   const rows = rowsFrom(first);
   const lastPage = Number(paginator?.last_page || 1);
   if (lastPage < 2) return rows.map(mapProduct);
   const rest = await Promise.all(
     Array.from({ length: lastPage - 1 }, (_, index) =>
-      api.get("/products", { params: { per_page: 100, page: index + 2, ...params } }),
+      api.get("/products", { params: { ...query, page: index + 2 } }),
     ),
   );
   return [...rows, ...rest.flatMap(rowsFrom)].map(mapProduct);
@@ -37,17 +56,44 @@ export async function getProduct(id) {
 }
 
 export async function createProduct(product) {
-  const response = await api.post("/products", toProductPayload(product));
+  if (!hasImageUpload(product)) {
+    const response = await api.post("/products", toProductPayload(product));
+    invalidateRequests("products");
+    invalidateRequests("inventory");
+    return mapProduct(response.data?.data);
+  }
+  const response = await api.post("/products", toProductFormData(product));
+  invalidateRequests("products");
+  invalidateRequests("inventory");
   return mapProduct(response.data?.data);
 }
 
 export async function updateProduct(id, product) {
-  const response = await api.put(`/products/${id}`, toProductPayload(product));
+  if (!hasImageUpload(product)) {
+    const payload = toProductPayload(product);
+    if (product.remove_image) payload.remove_image = true;
+    const response = await api.put(`/products/${id}`, payload);
+    invalidateRequests("products");
+    invalidateRequests("inventory");
+    return mapProduct(response.data?.data);
+  }
+  const formData = toProductFormData(product);
+  formData.append("_method", "PUT");
+  const response = await api.post(`/products/${id}`, formData);
+  invalidateRequests("products");
+  invalidateRequests("inventory");
   return mapProduct(response.data?.data);
 }
 
+function hasImageUpload(product) {
+  return typeof File !== "undefined" && product.image instanceof File;
+}
+
 export async function deleteProduct(id) {
-  return api.delete(`/products/${id}`);
+  const response = await api.delete(`/products/${id}`);
+  invalidateRequests("products");
+  invalidateRequests("inventory");
+  return response;
 }
 
 export function toProductPayload(product) {
@@ -58,7 +104,6 @@ export function toProductPayload(product) {
     barcode: product.barcode || null,
     brand: product.brand || null,
     description: product.description || null,
-    image: product.image || null,
     cost_price: Number(product.cost_price ?? product.costPrice ?? 0),
     selling_price: Number(product.selling_price ?? product.price ?? 0),
     min_stock_qty: Number(product.min_stock_qty ?? product.lowStockThreshold ?? 0),
@@ -72,6 +117,20 @@ export function toProductPayload(product) {
     payload.stock_qty = Number(product.stock_qty ?? product.stock);
   }
   return payload;
+}
+
+export function toProductFormData(product) {
+  const payload = toProductPayload(product);
+  const formData = new FormData();
+  for (const [key, value] of Object.entries(payload)) {
+    if (value == null) continue;
+    formData.append(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+  }
+  if (hasImageUpload(product)) {
+    formData.append("image", product.image);
+  }
+  if (product.remove_image) formData.append("remove_image", "true");
+  return formData;
 }
 
 export function apiErrorMessage(error, fallback = "Request failed. Please try again.") {

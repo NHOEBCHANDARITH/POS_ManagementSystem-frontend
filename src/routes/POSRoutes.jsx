@@ -1,70 +1,41 @@
+import { lazy, useCallback } from "react";
 import {
   Routes,
   Route,
   Navigate,
   useNavigate,
 } from "react-router-dom";
-import Register from "../pages/Auth/Register";
 import api from "../services/api";
 import { clearAccessToken } from "../services/authService";
-// Custom Hook
-import usePOS from "../hooks/usePOS";
-
+import POSStateProvider from "../context/POSStateProvider";
+import usePOSState from "../context/usePOSState";
 // Layout
 import POSLayout from "../Layout/POSLayout";
+import { routeModules } from "./routeModules";
 
 // Dashboard
-import Dashboard from "../pages/Dashboard/Dashboard";
 
-// Product Management
-import Product from "../pages/Products/product";
-import CategoriesPage from "../pages/Categories/CategoriesPage";
-import InventoryPage from "../pages/Inventory/InventoryPage";
-
-// POS Checkout
-import POSCheckout from "../pages/POS/POSCheckout";
-import ProductDetailsPage from "../pages/POS/ProductDetailsPage";
-import ShoppingCart from "../pages/POS/ShoppingCart";
-import DiscountTax from "../pages/POS/DiscountTax";
-import PaymentReceipt from "../pages/POS/PaymentReceipt";
-
-// Sales
-import SalesHistory from "../pages/Sales/SalesHistory";
-import SalesReport from "../pages/Sales/SalesReport";
-
-// System Management
-import UsersRolesPage from "../pages/Users/UsersRolesPage";
-import SettingsPage from "../pages/Settings/SettingsPage";
-import ActivityLogsPage from "../pages/ActivityLogs/ActivityLogsPage";
+const Register = lazy(routeModules.register);
+const Dashboard = lazy(routeModules.dashboard);
+const Product = lazy(routeModules.products);
+const CategoriesPage = lazy(routeModules.categories);
+const InventoryPage = lazy(routeModules.inventory);
+const POSCheckout = lazy(routeModules.checkout);
+const ProductDetailsPage = lazy(routeModules.productDetails);
+const ShoppingCart = lazy(routeModules.cart);
+const DiscountTax = lazy(routeModules.discountTax);
+const PaymentReceipt = lazy(routeModules.payment);
+const SalesHistory = lazy(routeModules.sales);
+const SalesReport = lazy(routeModules.reports);
+const UsersRolesPage = lazy(routeModules.users);
+const SettingsPage = lazy(routeModules.settings);
+const ActivityLogsPage = lazy(routeModules.activityLogs);
 
 export default function POSRoutes() {
   const navigate = useNavigate();
 
-  // POS Hook
-  const {
-    cart,
-    cartCount,
-    totals,
-    adjustments,
-    setAdjustments,
-    transactions,
-    receipt,
-    addToCart,
-    updateQuantity,
-    removeItem,
-    completeSale,
-    newSale,
-    onRefund,
-  } = usePOS();
-
-  // Handle New Sale
-  const handleNewSale = () => {
-    newSale();
-    navigate("/checkout");
-  };
-
   // Handle Logout
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       await api.post("/logout");
     } catch (error) {
@@ -80,17 +51,15 @@ export default function POSRoutes() {
     }
 
     return true;
-  };
+  }, [navigate]);
 
   return (
+    <POSStateProvider>
     <Routes>
       {/* POS Layout */}
       <Route
         element={
-          <POSLayout
-            cartCount={cartCount}
-            onLogout={handleLogout}
-          />
+          <WorkspaceLayout onLogout={handleLogout} />
         }
       >
         {/* Default Page */}
@@ -114,85 +83,46 @@ export default function POSRoutes() {
         {/* POS Checkout */}
         <Route
           path="checkout"
-          element={
-            <POSCheckout
-              cart={cart}
-              addToCart={addToCart}
-            />
-          }
+          element={<CheckoutRoute />}
         />
 
         {/* Product Details */}
         <Route
           path="products/:id"
-          element={
-            <ProductDetailsPage
-              addToCart={addToCart}
-            />
-          }
+          element={<ProductDetailsRoute />}
         />
 
         {/* Shopping Cart */}
         <Route
           path="cart"
-          element={
-            <ShoppingCart
-              cart={cart}
-              totals={totals}
-              updateQuantity={updateQuantity}
-              removeItem={removeItem}
-            />
-          }
+          element={<ShoppingCartRoute />}
         />
 
         {/* Discount & Tax */}
         <Route
           path="discount-tax"
-          element={
-            <DiscountTax
-              cart={cart}
-              totals={totals}
-              adjustments={adjustments}
-              setAdjustments={setAdjustments}
-            />
-          }
+          element={<DiscountTaxRoute />}
         />
 
         {/* Payment */}
         <Route
           path="payment"
-          element={
-            <PaymentReceipt
-              cart={cart}
-              totals={totals}
-              receipt={receipt}
-              completeSale={completeSale}
-              newSale={handleNewSale}
-            />
-          }
+          element={<PaymentRoute />}
         />
 
         {/* Sales History */}
         <Route
           path="sales"
-          element={
-            <SalesHistory
-              transactions={transactions}
-              onRefund={onRefund}
-            />
-          }
+          element={<SalesHistoryRoute />}
         />
 
         {/* Sales Report */}
         <Route
           path="reports"
           element={
-            <SalesReport transactions={transactions} />
+            <SalesReportRoute />
           }
         />
-
-        {/* Users & Roles */}
-        <Route path="users" element={<UsersRolesPage />} />
 
         {/* Users & Roles */}
         <Route path="users" element={<UsersRolesPage />} />
@@ -222,5 +152,50 @@ export default function POSRoutes() {
         />
       </Route>
     </Routes>
+    </POSStateProvider>
   );
+}
+
+function WorkspaceLayout({ onLogout }) {
+  return <POSLayout onLogout={onLogout} />;
+}
+
+function CheckoutRoute() {
+  const { cart, addToCart } = usePOSState();
+  return <POSCheckout cart={cart} addToCart={addToCart} />;
+}
+
+function ProductDetailsRoute() {
+  const { addToCart } = usePOSState();
+  return <ProductDetailsPage addToCart={addToCart} />;
+}
+
+function ShoppingCartRoute() {
+  const { cart, totals, updateQuantity, removeItem } = usePOSState();
+  return <ShoppingCart cart={cart} totals={totals} updateQuantity={updateQuantity} removeItem={removeItem} />;
+}
+
+function DiscountTaxRoute() {
+  const { cart, totals, adjustments, setAdjustments } = usePOSState();
+  return <DiscountTax cart={cart} totals={totals} adjustments={adjustments} setAdjustments={setAdjustments} />;
+}
+
+function PaymentRoute() {
+  const { cart, totals, receipt, completeSale, newSale } = usePOSState();
+  const navigate = useNavigate();
+  const handleNewSale = () => {
+    newSale();
+    navigate("/checkout");
+  };
+  return <PaymentReceipt cart={cart} totals={totals} receipt={receipt} completeSale={completeSale} newSale={handleNewSale} />;
+}
+
+function SalesHistoryRoute() {
+  const { transactions, onRefund } = usePOSState();
+  return <SalesHistory transactions={transactions} onRefund={onRefund} />;
+}
+
+function SalesReportRoute() {
+  const { transactions } = usePOSState();
+  return <SalesReport transactions={transactions} />;
 }

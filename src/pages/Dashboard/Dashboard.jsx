@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BarChart3,
@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import SummaryCard from "../../components/Dashboard/SummaryCard";
 import ProductSummary from "../../components/Dashboard/ProductSummary";
-import SalesChart from "../../components/Dashboard/SalesChart";
 import RecentTransactions from "../../components/Dashboard/RecentTransactions";
 import LowStockAlerts from "../../components/Dashboard/LowStockAlerts";
 import {
@@ -27,6 +26,8 @@ import {
   sampleTransactions,
   totals,
 } from "../../data/dashboardData";
+
+const SalesChart = lazy(() => import("../../components/Dashboard/SalesChart"));
 
 const periods = ["Today", "This Week", "This Month", "This Year", "Custom Date Range"];
 const inputClass =
@@ -43,12 +44,12 @@ export default function Dashboard({ expanded, onExpand, onNavigate, onDetails })
   const [refreshNotice, setRefreshNotice] = useState("");
   const valid = Boolean(custom.start && custom.end && custom.start <= custom.end);
   const records = useMemo(() => sampleTransactions(now), [now]);
-  const [start, end] = periodBounds(period, now, custom);
-  const previousStart = addDays(start, -Math.round((end - start) / 86400000));
-  const rows = records.filter((row) => row.date >= start && row.date < end);
-  const current = totals(rows);
-  const previous = totals(records.filter((row) => row.date >= previousStart && row.date < start));
-  const series = chartSeries(rows, start, end, grouping);
+  const [start, end] = useMemo(() => periodBounds(period, now, custom), [period, now, custom]);
+  const previousStart = useMemo(() => addDays(start, -Math.round((end - start) / 86400000)), [start, end]);
+  const rows = useMemo(() => records.filter((row) => row.date >= start && row.date < end), [records, start, end]);
+  const current = useMemo(() => totals(rows), [rows]);
+  const previous = useMemo(() => totals(records.filter((row) => row.date >= previousStart && row.date < start)), [records, previousStart, start]);
+  const series = useMemo(() => chartSeries(rows, start, end, grouping), [rows, start, end, grouping]);
   const periodLabel = `${dateLabel.format(start)}${+start === +addDays(end, -1) ? "" : ` – ${dateLabel.format(addDays(end, -1))}`}, ${addDays(end, -1).getFullYear()}`;
   const metrics = [
     {
@@ -172,8 +173,10 @@ export default function Dashboard({ expanded, onExpand, onNavigate, onDetails })
         tabIndex={-1}
         className="grid scroll-mt-20 gap-4 xl:grid-cols-[1.6fr_1fr]"
       >
-        <SalesChart revenue series={series} grouping={grouping} onGrouping={setGrouping} />
-        <SalesChart series={series} />
+        <Suspense fallback={<div className="h-[278px] animate-pulse rounded-xl border border-slate-200 bg-white" aria-label="Loading charts" />}>
+          <SalesChart revenue series={series} grouping={grouping} onGrouping={setGrouping} />
+          <SalesChart series={series} />
+        </Suspense>
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,2.35fr)_minmax(290px,1fr)]">
         <RecentTransactions

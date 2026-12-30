@@ -1,5 +1,5 @@
 import { Search, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import ProductCard from "../../components/POS/ProductCard.jsx";
 import { categories, products } from "../../data/sampleData.js";
@@ -7,13 +7,13 @@ import { categories, products } from "../../data/sampleData.js";
 export default function POSCheckout({ cart, addToCart }) {
   const [category, setCategory] = useState("All Products");
   const [search, setSearch] = useState("");
-  const filtered = products.filter((product) => {
-    const query = search.toLowerCase();
+  const query = search.trim().toLowerCase();
+  const filtered = useMemo(() => products.filter((product) => {
     return (
       (category === "All Products" || product.category === category) &&
       (product.name.toLowerCase().includes(query) || product.sku.toLowerCase().includes(query))
     );
-  });
+  }), [category, query]);
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
 
   return (

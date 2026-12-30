@@ -15,7 +15,7 @@ const galleryPosition = [
   "-left-full -top-full",
 ];
 
-export default function ProductImage({ type, alt, className = "", gallery = false, index = 0 }) {
+export default function ProductImage({ type, alt, className = "", gallery = false, index = 0, loading = "lazy" }) {
   return (
     <div
       className={`relative overflow-hidden bg-slate-100 ${className}`}
@@ -25,6 +25,8 @@ export default function ProductImage({ type, alt, className = "", gallery = fals
       <img
         src={gallery ? laptopGallery : techProducts}
         alt=""
+        loading={loading}
+        decoding="async"
         className={`absolute h-[200%] w-[200%] max-w-none object-fill ${gallery ? galleryPosition[index] : catalogPosition[type]}`}
       />
     </div>

@@ -16,12 +16,13 @@ export default function SalesHistory({ transactions, onRefund }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All statuses");
   const [selected, setSelected] = useState(null);
-  const filtered = transactions.filter(
+  const query = search.trim().toLowerCase();
+  const filtered = useMemo(() => transactions.filter(
     (item) =>
-      (item.id.toLowerCase().includes(search.toLowerCase()) ||
-        item.customer.toLowerCase().includes(search.toLowerCase())) &&
+      (item.id.toLowerCase().includes(query) ||
+        item.customer.toLowerCase().includes(query)) &&
       (status === "All statuses" || item.status === status)
-  );
+  ), [transactions, query, status]);
   const metrics = useMemo(
     () => ({
       sales: transactions

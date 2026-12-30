@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   History, ArrowLeftRight, Boxes, Package, TriangleAlert, PackageX,
   ChevronLeft, ChevronRight, Search, X,
@@ -6,8 +6,10 @@ import {
 import { panel, primary, button, field, pageSize } from "../../data/catalog";
 import { STATUS, muted, dateTime } from "../../data/inventory";
 import { getStatus, useInventory } from "../../hooks/useInventory";
-import { listMovements } from "../../services/inventoryService";
+import { listMovementPage } from "../../services/inventoryService";
 import { apiErrorMessage } from "../../services/productService";
+import { getCachedRequest, requestKey } from "../../services/requestDeduper";
+import CatalogSkeleton from "../../components/common/CatalogSkeleton";
 import StatCard from "../../components/Inventorys/StatCard";
 import LowStockAlert from "../../components/Inventorys/LowStockAlert";
 import InventoryTable from "../../components/Inventorys/InventoryTable";
@@ -16,21 +18,35 @@ import Modal from "../../components/Inventorys/Modal";
 import { EditProductModal, DeleteProductModal } from "../../components/Inventorys/ProductModals";
 
 function HistoryModal({ onClose }) {
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const movementCacheKey = requestKey("inventory-movements-page", { per_page: 15, page: 1 });
+  const cachedLogs = getCachedRequest(movementCacheKey, { allowStale: true });
+  const [result, setResult] = useState(() => cachedLogs);
+  const [page, setPage] = useState(() => cachedLogs?.currentPage ?? 1);
+  const [loading, setLoading] = useState(() => cachedLogs === undefined);
   const [error, setError] = useState("");
   useEffect(() => {
-    listMovements()
-      .then(setLogs)
-      .catch((err) => setError(apiErrorMessage(err, "Unable to load inventory history.")))
-      .finally(() => setLoading(false));
-  }, []);
+    let active = true;
+    listMovementPage({ page, per_page: 15 })
+      .then((next) => { if (active) setResult(next); })
+      .catch((err) => { if (active) setError(apiErrorMessage(err, "Unable to load inventory history.")); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page]);
+
+  function goToPage(nextPage) {
+    setError("");
+    setLoading(true);
+    setPage(nextPage);
+  }
+
+  const logs = result?.rows ?? [];
   return (
     <Modal title="Inventory history" onClose={onClose}>
-      {loading ? <p role="status">Loading history…</p> : error ? <p role="alert">{error}</p> : !logs.length ? (
-        <p>No inventory changes recorded yet.</p>
-      ) : (
-        <ol className="divide-y divide-slate-200 dark:divide-slate-700">
+      {loading && !logs.length && <p role="status">Loading history…</p>}
+      {error && <p role="alert">{error}{logs.length ? " Showing the previous page." : ""}</p>}
+      {!loading && !error && !logs.length && <p>No inventory changes recorded yet.</p>}
+      {logs.length > 0 && (
+        <ol className="max-h-[60vh] divide-y divide-slate-200 overflow-y-auto dark:divide-slate-700">
           {logs.map((row) => (
             <li key={row.id} className="space-y-1 py-3 text-sm">
               <b>{row.reason || row.movement_type || "Stock movement"}</b>
@@ -42,37 +58,49 @@ function HistoryModal({ onClose }) {
           ))}
         </ol>
       )}
+      {result && result.lastPage > 1 && (
+        <footer className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-sm dark:border-slate-700">
+          <span>{loading ? "Loading… " : ""}{result.total} movements</span>
+          <div className="flex items-center gap-3">
+            <button type="button" className={button} disabled={loading || result.currentPage <= 1} onClick={() => goToPage(result.currentPage - 1)}>Previous</button>
+            <span>{result.currentPage} / {result.lastPage}</span>
+            <button type="button" className={button} disabled={loading || result.currentPage >= result.lastPage} onClick={() => goToPage(result.currentPage + 1)}>Next</button>
+          </div>
+        </footer>
+      )}
     </Modal>
   );
 }
 
 export default function InventoryPage() {
-  const { products, categories, error, loading, authorized, counts, commit, notice, setNotice } = useInventory();
+  const { products, categories, error, loading, loaded, authorized, counts, commit, notice, setNotice } = useInventory();
   const [modal, open] = useState(null);
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState("all");
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
-  const visible = products.filter((product) => {
+  const visible = useMemo(() => products.filter((product) => {
     const state = getStatus(product);
     return (filter === "all" || filter === state || (filter === "lowout" && state !== "in")) &&
       (!category || String(product.categoryId) === category) &&
       [product.name, product.sku].some((value) => value.toLowerCase().includes(term));
-  });
+  }), [products, filter, category, term]);
   const pages = Math.max(1, Math.ceil(visible.length / pageSize));
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
+  const visibleRows = useMemo(() => visible.slice(start, start + pageSize), [visible, start]);
   const onClose = () => open(null);
   const props = { onClose, commit, product: modal?.product };
   function show(status) { setFilter(status); setCategory(""); setQuery(""); setPage(1); }
 
   if (!authorized) return <p role="alert">Inventory is available to administrators and managers.</p>;
-  if (loading) return <p role="status" className="p-5">Loading inventory…</p>;
-  if (error) return <p role="alert">Unable to load inventory: {apiErrorMessage(error)}</p>;
+  if (loading) return <CatalogSkeleton label="Loading inventory" />;
+  if (error && !loaded) return <p role="alert">Unable to load inventory: {apiErrorMessage(error)}</p>;
 
   return (
     <section className="min-w-0 space-y-5 text-slate-900 dark:text-slate-100 [&_button:enabled]:cursor-pointer">
+      {error && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Could not refresh inventory. Showing the last loaded results. {apiErrorMessage(error)}</p>}
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inventory</h1>
@@ -114,7 +142,7 @@ export default function InventoryPage() {
             {Object.entries({ all: { label: "All statuses" }, ...STATUS, lowout: { label: "Needs reorder" } }).map(([key, value]) => <option key={key} value={key}>{value.label} ({counts[key]})</option>)}
           </select>
         </div>
-        <InventoryTable products={visible.slice(start, start + pageSize)} categories={categories} open={open} />
+        <InventoryTable products={visibleRows} categories={categories} open={open} />
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 p-4 text-sm dark:border-slate-700">
           <span>Showing {visible.length ? start + 1 : 0}–{Math.min(start + pageSize, visible.length)} of {visible.length}</span>
           <div className="flex items-center gap-3">

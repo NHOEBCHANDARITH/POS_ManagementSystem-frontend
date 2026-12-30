@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   CheckCircle2,
@@ -18,9 +18,8 @@ import {
   Layers,
   Boxes,
 } from "lucide-react";
+import { ACTIVITY_LOG_EVENT, loadActivityLogs } from "../../services/activityLogService";
 
-const KEY = "ptc-pos.activity.v1";
-const EVENT = "pos-activity-change";
 const icons = {
   Products: Package,
   Categories: Layers,
@@ -66,64 +65,6 @@ const fields = [
   "status",
   "timestamp",
 ];
-function read() {
-  const data = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-  if (
-    !Array.isArray(data) ||
-    data.some(
-      (r) =>
-        !r ||
-        fields.some((k) => typeof r[k] !== "string") ||
-        !Number.isFinite(Date.parse(r.timestamp)) ||
-        !["Success", "Failed"].includes(r.status),
-    )
-  )
-    throw Error("Invalid log data");
-  return data;
-}
-// Call after a POS operation. Never pass passwords, tokens or payment credentials.
-export function logActivity({
-  user,
-  role = "",
-  module,
-  action,
-  details = "",
-  status = "Success",
-}) {
-  try {
-    if (
-      ![user, module, action].every((s) => typeof s === "string" && s.trim()) ||
-      typeof role !== "string" ||
-      typeof details !== "string" ||
-      !["Success", "Failed"].includes(status)
-    )
-      return false;
-    const row = {
-      id:
-        crypto.randomUUID?.() ??
-        Date.now() + "-" + Math.random().toString(36).slice(2),
-      user,
-      role,
-      module,
-      action,
-      details,
-      status,
-      timestamp: new Date().toISOString(),
-    };
-    localStorage.setItem(KEY, JSON.stringify([row, ...read()].slice(0, 1000)));
-    window.dispatchEvent(new Event(EVENT));
-    return true;
-  } catch {
-    return false;
-  }
-}
-function load() {
-  try {
-    return read();
-  } catch {
-    return null;
-  }
-}
 function download(rows) {
   const quote = (value) => {
     const text = String(value);
@@ -211,21 +152,26 @@ function Details({ row, close }) {
   );
 }
 const blank = { query: "", module: "", user: "", status: "", from: "", to: "" };
+const emptyRows = [];
 export default function ActivityLogsPage({ previewRows }) {
-  const [stored, setStored] = useState(load);
+  const [stored, setStored] = useState(loadActivityLogs);
   const [filters, setFilters] = useState(blank);
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(null);
   useEffect(() => {
-    const refresh = () => setStored(load());
-    window.addEventListener(EVENT, refresh);
+    const refresh = () => setStored(loadActivityLogs());
+    window.addEventListener(ACTIVITY_LOG_EVENT, refresh);
     window.addEventListener("storage", refresh);
     return () => {
-      window.removeEventListener(EVENT, refresh);
+      window.removeEventListener(ACTIVITY_LOG_EVENT, refresh);
       window.removeEventListener("storage", refresh);
     };
   }, []);
-  const all = previewRows ?? stored ?? [];
+  const all = previewRows ?? stored ?? emptyRows;
+  const uniqueValues = useMemo(() => ({
+    module: [...new Set(all.map((row) => row.module))].sort(),
+    user: [...new Set(all.map((row) => row.user))].sort(),
+  }), [all]);
   function change(key, value) {
     setFilters((old) => ({ ...old, [key]: value }));
     setPage(1);
@@ -234,10 +180,9 @@ export default function ActivityLogsPage({ previewRows }) {
     setFilters(blank);
     setPage(1);
   }
-  const unique = (key) => [...new Set(all.map((r) => r[key]))].sort();
   const invalid = filters.from && filters.to && filters.from > filters.to;
   const query = filters.query.trim().toLowerCase();
-  const rows = all
+  const rows = useMemo(() => all
     .filter((r) => {
       const d = day.format(new Date(r.timestamp));
       return (
@@ -249,22 +194,25 @@ export default function ActivityLogsPage({ previewRows }) {
         fields.some((k) => r[k].toLowerCase().includes(query))
       );
     })
-    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp));
+    .sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp)),
+  [all, filters, query]);
   const pages = Math.max(1, Math.ceil(rows.length / 8));
   const current = Math.min(page, pages);
   const start = (current - 1) * 8;
-  const failed = all.filter((r) => r.status === "Failed").length;
-  const stats = [
-    ["All activities", all.length, Activity, "bg-blue-100 text-blue-700"],
-    [
-      "Successful",
-      all.length - failed,
-      CheckCircle2,
-      "bg-emerald-100 text-emerald-700",
-    ],
-    ["Failed", failed, CircleAlert, "bg-rose-100 text-rose-700"],
-    ["Users", unique("user").length, Users, "bg-violet-100 text-violet-700"],
-  ];
+  const stats = useMemo(() => {
+    let failed = 0;
+    const users = new Set();
+    for (const row of all) {
+      if (row.status === "Failed") failed += 1;
+      users.add(row.user);
+    }
+    return [
+      ["All activities", all.length, Activity, "bg-blue-100 text-blue-700"],
+      ["Successful", all.length - failed, CheckCircle2, "bg-emerald-100 text-emerald-700"],
+      ["Failed", failed, CircleAlert, "bg-rose-100 text-rose-700"],
+      ["Users", users.size, Users, "bg-violet-100 text-violet-700"],
+    ];
+  }, [all]);
   if (!previewRows && !stored)
     return (
       <p role="alert">
@@ -349,7 +297,7 @@ export default function ActivityLogsPage({ previewRows }) {
                 <option value="">
                   All {k === "status" ? "statuses" : k + "s"}
                 </option>
-                {(k === "status" ? ["Success", "Failed"] : unique(k)).map(
+                {(k === "status" ? ["Success", "Failed"] : uniqueValues[k]).map(
                   (value) => (
                     <option key={value}>{value}</option>
                   ),

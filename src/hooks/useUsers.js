@@ -33,18 +33,26 @@ export function useUsers() {
     );
 
   const stats = useMemo(() => {
-    const byRole = (r) => users.filter((u) => u.role === r).length;
-    const elevation = users.filter((u) => u.status === "elevation").length;
-    const pin = users.filter((u) => u.status === "pin").length;
+    const counts = {
+      superAdmins: 0,
+      managers: 0,
+      cashiers: 0,
+      activeToday: 0,
+      elevation: 0,
+      pin: 0,
+    };
+    for (const user of users) {
+      if (user.role === "Super Admin") counts.superAdmins += 1;
+      if (user.role === "Store Manager") counts.managers += 1;
+      if (user.role === "Cashier") counts.cashiers += 1;
+      if (user.status === "active") counts.activeToday += 1;
+      if (user.status === "elevation") counts.elevation += 1;
+      if (user.status === "pin") counts.pin += 1;
+    }
     return {
       total: users.length,
-      superAdmins: byRole("Super Admin"),
-      managers: byRole("Store Manager"),
-      cashiers: byRole("Cashier"),
-      activeToday: users.filter((u) => u.status === "active").length,
-      elevation,
-      pin,
-      pending: elevation + pin,
+      ...counts,
+      pending: counts.elevation + counts.pin,
     };
   }, [users]);
 

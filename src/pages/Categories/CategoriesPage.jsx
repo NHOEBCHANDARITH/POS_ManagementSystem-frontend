@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import {
   Tag,
   CircleCheck,
@@ -22,6 +22,7 @@ import {
   Camera,
 } from "lucide-react";
 import Swal from "sweetalert2";
+import CatalogSkeleton from "../../components/common/CatalogSkeleton";
 import {
   useCatalog,
   pageSize,
@@ -47,7 +48,7 @@ const icons = [
 ];
 
 export default function CategoriesPage() {
-  const { categories: items, error, loading, reload } = useCatalog();
+  const { categories: items, error, loading, loaded, reload } = useCatalog();
   const role = String(getCurrentUser()?.role || "").toLowerCase();
   const canManage = role === "admin" || role === "manager";
   const [search, setSearch] = useState("");
@@ -55,42 +56,29 @@ export default function CategoriesPage() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState(null);
 
-  if (loading) return <p role="status" className="p-5">Loading categories…</p>;
-  if (error) {
-    return (
-      <p role="alert" className="text-red-500">
-        {apiErrorMessage(error, "Could not load category data.")}
-      </p>
-    );
-  }
-
-  const active = items.filter((item) => item.active).length;
-  const stats = [
-    ["Total Categories", items.length, Tag, "bg-blue-100 text-blue-600"],
-    [
-      "Active Categories",
-      active,
-      CircleCheck,
-      "bg-emerald-100 text-emerald-700",
-    ],
-    [
-      "Inactive Categories",
-      items.length - active,
-      Ban,
-      "bg-slate-100 text-slate-600",
-    ],
-  ];
-  const filtered = items.filter(
+  const stats = useMemo(() => {
+    const active = items.reduce((count, item) => count + Number(item.active), 0);
+    return [
+      ["Total Categories", items.length, Tag, "bg-blue-100 text-blue-600"],
+      ["Active Categories", active, CircleCheck, "bg-emerald-100 text-emerald-700"],
+      ["Inactive Categories", items.length - active, Ban, "bg-slate-100 text-slate-600"],
+    ];
+  }, [items]);
+  const normalizedSearch = search.trim().toLowerCase();
+  const filtered = useMemo(() => items.filter(
     (item) =>
       (status === "all" || item.active === (status === "active")) &&
       [item.name, item.code].some((value) =>
-        value.toLowerCase().includes(search.trim().toLowerCase()),
+        value.toLowerCase().includes(normalizedSearch),
       ),
-  );
+  ), [items, status, normalizedSearch]);
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   const start = (current - 1) * pageSize;
   const rows = filtered.slice(start, start + pageSize);
+
+  if (loading) return <CatalogSkeleton label="Loading categories" />;
+  if (error && !loaded) return <p role="alert" className="text-red-500">{apiErrorMessage(error, "Could not load category data.")}</p>;
   async function save(item) {
     try {
       if (item.updated) await updateCategory(item.id, item);
@@ -170,6 +158,7 @@ export default function CategoriesPage() {
   }
   return (
     <section className="min-w-0 space-y-5 text-slate-900 dark:text-slate-100">
+      {error && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">Could not refresh categories. Showing the last loaded results. {apiErrorMessage(error)}</p>}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -282,6 +271,8 @@ export default function CategoriesPage() {
                             className="h-10 w-12 rounded-lg object-contain"
                             src={item.image}
                             alt=""
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : (
                           <span className="grid h-10 w-12 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
@@ -394,6 +385,8 @@ function CategoryModal({ item, onClose, onSave }) {
   const dialog = useRef(null);
   const picker = useRef(null);
   const [image, setImage] = useState(item.image);
+  const [imageFile, setImageFile] = useState(null);
+  const [removeImage, setRemoveImage] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const creating = !item.updated;
@@ -403,6 +396,9 @@ function CategoryModal({ item, onClose, onSave }) {
     node.querySelector('[name="name"]').focus();
     return () => node.close();
   }, []);
+  useEffect(() => () => {
+    if (image?.startsWith("blob:")) URL.revokeObjectURL(image);
+  }, [image]);
   async function upload(file) {
     if (!file || busy) return;
     setError("");
@@ -415,16 +411,9 @@ function CategoryModal({ item, onClose, onSave }) {
     }
     setBusy(true);
     try {
-      const bitmap = await createImageBitmap(file);
-      const scale = Math.min(1, 400 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas
-        .getContext("2d")
-        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      setImage(canvas.toDataURL("image/webp", 0.86));
+      setImage(URL.createObjectURL(file));
+      setImageFile(file);
+      setRemoveImage(false);
     } catch {
       setError("Could not read the image. Try another file.");
     } finally {
@@ -450,7 +439,8 @@ function CategoryModal({ item, onClose, onSave }) {
       name,
       code,
       description: data.get("description").trim(),
-      image,
+      image: imageFile,
+      remove_image: removeImage,
       active: data.get("status") === "active",
     });
     if (message) setError(message);
@@ -559,7 +549,11 @@ function CategoryModal({ item, onClose, onSave }) {
               type="button"
               disabled={busy}
               className="mt-2 text-red-500"
-              onClick={() => setImage("")}
+              onClick={() => {
+                setImage("");
+                setImageFile(null);
+                setRemoveImage(Boolean(item.image));
+              }}
             >
               Remove image
             </button>

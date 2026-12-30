@@ -22,30 +22,40 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useMemo } from "react";
 import StatCard from "../../components/POS/StatCard.jsx";
 import { products, revenueTrend } from "../../data/sampleData.js";
 
 const colors = ["#2563eb", "#60a5fa", "#0f172a", "#94a3b8"];
 
 export default function SalesReport({ transactions }) {
-  const completed = transactions.filter((item) => item.status === "Completed");
-  const revenue = completed.reduce((sum, item) => sum + item.total, 0);
-  const orders = completed.length;
-  const items = completed.reduce((sum, item) => sum + item.items, 0);
-  const discounts = completed.reduce((sum, item) => sum + item.discount, 0);
-  const taxes = completed.reduce((sum, item) => sum + item.tax, 0);
-  const payments = ["Card", "Cash", "KHQR", "E-wallet"].map((name) => ({
-    name,
-    value: completed
-      .filter((item) => item.payment === name)
-      .reduce((sum, item) => sum + item.total, 0),
-  }));
-  const categories = ["Laptops", "Monitors", "Headphones", "Storage", "Keyboards"].map((name) => ({
-    name,
-    sales: transactions
-      .filter((item) => item.category === name)
-      .reduce((sum, item) => sum + item.total, 0),
-  }));
+  const report = useMemo(() => {
+    const paymentTotals = new Map(["Card", "Cash", "KHQR", "E-wallet"].map((name) => [name, 0]));
+    const categoryTotals = new Map(["Laptops", "Monitors", "Headphones", "Storage", "Keyboards"].map((name) => [name, 0]));
+    const totals = { revenue: 0, orders: 0, items: 0, discounts: 0, taxes: 0 };
+
+    for (const transaction of transactions) {
+      if (categoryTotals.has(transaction.category)) {
+        categoryTotals.set(transaction.category, categoryTotals.get(transaction.category) + transaction.total);
+      }
+      if (transaction.status !== "Completed") continue;
+      totals.revenue += transaction.total;
+      totals.orders += 1;
+      totals.items += transaction.items;
+      totals.discounts += transaction.discount;
+      totals.taxes += transaction.tax;
+      if (paymentTotals.has(transaction.payment)) {
+        paymentTotals.set(transaction.payment, paymentTotals.get(transaction.payment) + transaction.total);
+      }
+    }
+
+    return {
+      ...totals,
+      payments: [...paymentTotals].map(([name, value]) => ({ name, value })),
+      categories: [...categoryTotals].map(([name, sales]) => ({ name, sales })),
+    };
+  }, [transactions]);
+  const { revenue, orders, items, discounts, taxes, payments, categories } = report;
   return (
     <section>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

@@ -1,7 +1,14 @@
+import { useEffect } from "react";
 import LoginBanner from "../../components/Auth/LoginBanner";
 import LoginForm from "../../components/Auth/LoginForm";
 
 export default function Loginpage({ onSuccess }) {
+  useEffect(() => {
+    import("../../routes/POSRoutes").catch((error) => {
+      console.error("POS workspace preload failed:", error);
+    });
+  }, []);
+
   return (
     <main
       className="

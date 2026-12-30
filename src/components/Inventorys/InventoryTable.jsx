@@ -1,13 +1,14 @@
+import { memo, useMemo } from "react";
 import { Pencil, Trash2, ArrowLeftRight } from "lucide-react";
 import { getStatus, money } from "../../hooks/useInventory";
 import { button } from "../../data/catalog";
 import { muted, dateTime } from "../../data/inventory";
 import ProductIcon from "./ProductIcon";
 import { StatusBadge, CategoryBadge } from "./Badges";
-export default function InventoryTable({ products, categories, open }) {
+function InventoryTable({ products, categories, open }) {
+  const names = useMemo(() => new Map(categories.map((category) => [String(category.id), category.name])), [categories]);
   if (!products.length)
     return <p className={"p-10 text-center " + muted}>No matching products.</p>;
-  const names = new Map(categories.map((c) => [String(c.id), c.name]));
   return (
     <div className="overflow-x-auto px-4">
       <table className="w-full text-left text-sm">
@@ -90,3 +91,5 @@ export default function InventoryTable({ products, categories, open }) {
     </div>
   );
 }
+
+export default memo(InventoryTable);

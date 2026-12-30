@@ -26,7 +26,7 @@ export default function ProductIcon({ product: p }) {
   return (
     <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-200">
       {p.image ? (
-        <img src={p.image} alt="" className="size-full object-contain" />
+        <img src={p.image} alt="" loading="lazy" decoding="async" className="size-full object-contain" />
       ) : (
         <Icon size={21} />
       )}

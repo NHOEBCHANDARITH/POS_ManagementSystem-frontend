@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import Swal from "sweetalert2";
+import { preloadRoute } from "../routes/routeModules";
 import {
   LayoutDashboard,
   Package,
@@ -300,6 +301,9 @@ export default function Sidebar({
                 end={item.path === "/"}
                 title={item.name}
                 aria-label={item.name}
+                onPointerDown={() => preloadRoute(item.path)}
+                onMouseEnter={() => preloadRoute(item.path)}
+                onFocus={() => preloadRoute(item.path)}
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) => {
                   const active =

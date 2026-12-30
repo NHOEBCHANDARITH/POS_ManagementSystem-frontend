@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listProducts } from "../services/productService";
 import { listCategories } from "../services/categoryService";
+import { getCachedRequest, requestKey } from "../services/requestDeduper";
 
 // ========================================
 // STORAGE CONFIGURATION
@@ -65,16 +66,31 @@ export const button = `
 `;
 
 export function useCatalog() {
-  const [catalog, setCatalog] = useState({ products: [], categories: [], loading: true, error: null });
-  const reload = useCallback(async () => {
-    setCatalog((previous) => ({ ...previous, loading: true, error: null }));
+  const [catalog, setCatalog] = useState(() => {
+    const products = getCachedRequest(requestKey("products", { per_page: 100 }), { allowStale: true });
+    const categories = getCachedRequest(requestKey("categories", { per_page: 100 }), { allowStale: true });
+    const loaded = Array.isArray(products) && Array.isArray(categories);
+    return {
+      products: loaded ? products : [],
+      categories: loaded ? categories : [],
+      loading: !loaded,
+      loaded,
+      error: null,
+    };
+  });
+  const reload = useCallback(async (isActive = () => true) => {
+    setCatalog((previous) => previous.error ? { ...previous, error: null } : previous);
     try {
       const [products, categories] = await Promise.all([listProducts(), listCategories()]);
-      setCatalog({ products, categories, loading: false, error: null });
+      if (isActive()) setCatalog({ products, categories, loading: false, loaded: true, error: null });
     } catch (error) {
-      setCatalog((previous) => ({ ...previous, loading: false, error }));
+      if (isActive()) setCatalog((previous) => ({ ...previous, loading: false, error }));
     }
   }, []);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    let active = true;
+    reload(() => active);
+    return () => { active = false; };
+  }, [reload]);
   return { ...catalog, reload };
 }

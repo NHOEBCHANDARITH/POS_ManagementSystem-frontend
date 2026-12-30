@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { listCategories } from "../services/categoryService";
 import { deleteProduct, updateProduct, apiErrorMessage } from "../services/productService";
 import { adjustInventory, listInventory } from "../services/inventoryService";
 import { getCurrentUser } from "../services/authService";
+import { getCachedRequest, requestKey } from "../services/requestDeduper";
 
 export const getStatus = (product) =>
   product.stock <= 0 ? "out" : product.stock <= product.lowStockThreshold ? "low" : "in";
@@ -12,31 +13,49 @@ export const nextStock = (stock, type, qty) =>
   type === "in" ? stock + qty : type === "out" ? stock - qty : qty;
 
 export function useInventory() {
-  const [data, setData] = useState({ products: [], categories: [], loading: true, error: null });
+  const [data, setData] = useState(() => {
+    const products = getCachedRequest(requestKey("inventory", { per_page: 100 }), { allowStale: true });
+    const categories = getCachedRequest(requestKey("categories", { per_page: 100 }), { allowStale: true });
+    const loaded = Array.isArray(products) && Array.isArray(categories);
+    return {
+      products: loaded ? products : [],
+      categories: loaded ? categories : [],
+      loading: !loaded,
+      loaded,
+      error: null,
+    };
+  });
   const [notice, setNotice] = useState(null);
   const role = String(getCurrentUser()?.role || "").toLowerCase();
   const authorized = role === "admin" || role === "manager";
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (isActive = () => true) => {
     if (!authorized) {
-      setData({ products: [], categories: [], loading: false, error: null });
+      setData({ products: [], categories: [], loading: false, loaded: true, error: null });
       return;
     }
-    setData((previous) => ({ ...previous, loading: true, error: null }));
+    setData((previous) => previous.error ? { ...previous, error: null } : previous);
     try {
       const [products, categories] = await Promise.all([listInventory(), listCategories()]);
-      setData({ products, categories, loading: false, error: null });
+      if (isActive()) setData({ products, categories, loading: false, loaded: true, error: null });
     } catch (error) {
-      setData((previous) => ({ ...previous, loading: false, error }));
+      if (isActive()) setData((previous) => ({ ...previous, loading: false, error }));
     }
   }, [authorized]);
-  useEffect(() => { reload(); }, [reload]);
+  useEffect(() => {
+    let active = true;
+    reload(() => active);
+    return () => { active = false; };
+  }, [reload]);
 
-  const counts = { all: data.products.length, in: 0, low: 0, out: 0, units: 0 };
-  for (const product of data.products) {
-    counts[getStatus(product)] += 1;
-    counts.units += product.stock;
-  }
-  counts.lowout = counts.low + counts.out;
+  const counts = useMemo(() => {
+    const result = { all: data.products.length, in: 0, low: 0, out: 0, units: 0 };
+    for (const product of data.products) {
+      result[getStatus(product)] += 1;
+      result.units += product.stock;
+    }
+    result.lowout = result.low + result.out;
+    return result;
+  }, [data.products]);
 
   async function commit(product, mode, values = {}) {
     try {

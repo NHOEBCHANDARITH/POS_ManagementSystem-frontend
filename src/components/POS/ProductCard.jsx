@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { Eye, Plus, PackageCheck } from "lucide-react";
 import { Link } from "react-router-dom";
 import ProductImage from "./ProductImage.jsx";
 
-export default function ProductCard({ product, onAdd }) {
+function ProductCard({ product, onAdd }) {
   const isOutOfStock = product.stock <= 0;
   const isLowStock = product.stock > 0 && product.stock < 10;
 
@@ -152,3 +153,5 @@ export default function ProductCard({ product, onAdd }) {
     </article>
   );
 }
+
+export default memo(ProductCard);
