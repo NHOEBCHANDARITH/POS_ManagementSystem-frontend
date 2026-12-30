@@ -1,7 +1,7 @@
 import api from "./api";
 
 export function mapProduct(product) {
-  const payload = {
+  return {
     ...product,
     categoryId: product.category_id,
     price: Number(product.selling_price ?? 0),
@@ -51,7 +51,7 @@ export async function deleteProduct(id) {
 }
 
 export function toProductPayload(product) {
-  return {
+  const payload = {
     category_id: product.category_id ?? product.categoryId,
     name: product.name,
     sku: product.sku,

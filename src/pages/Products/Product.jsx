@@ -93,7 +93,9 @@ export default function Product() {
         if (delta) await adjustInventory({ product_id: id, quantity: delta, reason: `Product page stock ${editing.mode}`, notes: "Stock update" });
       } else if (existing) {
         const stockDelta = Number(data.stock) - Number(existing.stock);
-        const { stock, ...productData } = data;
+        const productData = { ...data };
+        delete productData.stock;
+        delete productData.stock_qty;
         await updateProduct(id, productData);
         if (stockDelta) await adjustInventory({ product_id: id, quantity: stockDelta, reason: "Product stock edit", notes: "Product details form" });
       } else {

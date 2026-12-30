@@ -44,7 +44,9 @@ export function useInventory() {
         await deleteProduct(product.id);
       } else if (mode === "edit") {
         const stockDelta = Number(values.stock) - Number(product.stock);
-        const { stock, ...productFields } = values;
+        const productFields = { ...values };
+        delete productFields.stock;
+        delete productFields.stock_qty;
         await updateProduct(product.id, productFields);
         if (stockDelta) await adjustInventory({ product_id: product.id, quantity: stockDelta, reason: "Inventory product edit", notes: "Stock quantity changed" });
       } else {
